@@ -1,0 +1,213 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Blacklist Management{% endblock %}
+{% block header_title %}Blacklist Management{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Blacklist Management</h1>
+            <p class="mt-2 max-w-3xl text-sm text-slate-500">
+                Real workflow for this page: vehicles are blacklisted either automatically after repeated violations
+                or manually by the authority. Active blacklist entries update here and can be removed when monitoring is no longer needed.
+            </p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white px-6 py-4 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">List Refresh</p>
+            <p class="mt-2 text-sm font-black text-slate-900">Updates every 5 seconds</p>
+        </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Active Entries</p>
+            <p id="blacklistSummaryTotal" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Manual</p>
+            <p id="blacklistSummaryManual" class="mt-2 text-3xl font-black text-slate-900">{{ summary.manual }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Auto-Flagged</p>
+            <p id="blacklistSummaryAuto" class="mt-2 text-3xl font-black text-slate-900">{{ summary.auto }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pending Challans</p>
+            <p id="blacklistSummaryPending" class="mt-2 text-3xl font-black text-slate-900">{{ summary.pending_challans }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Repeat Offenders</p>
+            <p id="blacklistSummaryRepeat" class="mt-2 text-3xl font-black text-slate-900">{{ summary.repeat_offenders }}</p>
+        </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1fr,1.65fr]">
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Add Or Update Entry</p>
+            <h3 class="mt-2 text-lg font-black text-slate-900">Mark Vehicle As High Risk</h3>
+            <p class="mt-2 text-sm text-slate-500">
+                This action creates or reactivates a real blacklist entry tied to the selected vehicle.
+            </p>
+            <form method="post" class="mt-6 space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add">
+                <div>
+                    <label for="vehicle_id" class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Vehicle</label>
+                    <select id="vehicle_id" name="vehicle_id" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                        <option value="">Select vehicle</option>
+                        {% for vehicle in vehicles %}
+                        <option value="{{ vehicle.id }}">{{ vehicle.plate_number }} - {{ vehicle.owner_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="reason" class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Reason</label>
+                    <textarea id="reason" name="reason" rows="5" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" placeholder="Explain why this vehicle should remain under strict monitoring"></textarea>
+                </div>
+                <button type="submit" class="rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-rose-600">Save Entry</button>
+            </form>
+        </section>
+
+        <section class="space-y-6">
+            <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <form id="blacklistFilterForm" method="get" class="grid gap-4 lg:grid-cols-[1fr,auto,auto]">
+                    <div>
+                        <label for="q" class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Search Active Blacklist</label>
+                        <input id="q" name="q" value="{{ query }}" type="text" placeholder="Plate, owner, or reason" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    </div>
+                    <button type="submit" class="self-end rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">Apply Filter</button>
+                    <a href="{% url 'admin_panel:blacklist' %}" class="self-end rounded-2xl border border-slate-200 bg-white px-5 py-3 text-center text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">Reset</a>
+                </form>
+            </section>
+
+            <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+                <div class="border-b border-slate-100 px-6 py-5">
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Active Blacklist</p>
+                    <h3 class="mt-2 text-lg font-black text-slate-900">Currently Flagged Vehicles</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-left">
+                        <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                            <tr>
+                                <th class="px-6 py-4">Vehicle</th>
+                                <th class="px-6 py-4">Owner</th>
+                                <th class="px-6 py-4">Reason</th>
+                                <th class="px-6 py-4">Violations</th>
+                                <th class="px-6 py-4">Pending Challans</th>
+                                <th class="px-6 py-4">Added On</th>
+                                <th class="px-6 py-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="blacklistTableBody" class="divide-y divide-slate-100">
+                            {% for row in blacklist_rows %}
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-6 py-4">
+                                    <div class="font-black text-slate-900">{{ row.entry.vehicle.plate_number }}</div>
+                                    <div class="text-xs text-slate-500">{{ row.entry.vehicle.get_vehicle_type_display }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-700">{{ row.entry.vehicle.owner_name }}</td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm text-slate-700">{{ row.entry.reason }}</div>
+                                    <div class="mt-1 text-[10px] font-black uppercase tracking-widest {% if row.entry.reason|slice:":9" == "Exceeded " %}text-amber-600{% else %}text-indigo-600{% endif %}">
+                                        {% if row.entry.reason|slice:":9" == "Exceeded " %}Auto-Flagged{% else %}Manual Entry{% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-sm font-black text-slate-900">{{ row.violation_count }}</td>
+                                <td class="px-6 py-4 text-sm font-black text-slate-900">{{ row.pending_challans }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-500">{{ row.entry.date_added|date:"d M Y H:i" }}</td>
+                                <td class="px-6 py-4">
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="remove">
+                                        <input type="hidden" name="entry_id" value="{{ row.entry.id }}">
+                                        <button type="submit" class="rounded-xl border border-rose-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-rose-600 transition hover:bg-rose-50">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No active blacklist entries are present.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </div>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+const blacklistSearch = document.getElementById('q');
+const blacklistRemoveUrl = '{% url "admin_panel:blacklist" %}';
+
+function buildBlacklistParams() {
+    const params = new URLSearchParams();
+    if (blacklistSearch.value.trim()) params.set('q', blacklistSearch.value.trim());
+    return params;
+}
+
+function renderBlacklistSummary(summary) {
+    document.getElementById('blacklistSummaryTotal').textContent = summary.total;
+    document.getElementById('blacklistSummaryManual').textContent = summary.manual;
+    document.getElementById('blacklistSummaryAuto').textContent = summary.auto;
+    document.getElementById('blacklistSummaryPending').textContent = summary.pending_challans;
+    document.getElementById('blacklistSummaryRepeat').textContent = summary.repeat_offenders;
+}
+
+function renderBlacklistRows(entries) {
+    const tbody = document.getElementById('blacklistTableBody');
+    if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No active blacklist entries are present.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = entries.map((entry) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4">
+                <div class="font-black text-slate-900">${entry.plate_number}</div>
+                <div class="text-xs text-slate-500">${entry.vehicle_type}</div>
+            </td>
+            <td class="px-6 py-4 text-sm text-slate-700">${entry.owner_name}</td>
+            <td class="px-6 py-4">
+                <div class="text-sm text-slate-700">${entry.reason}</div>
+                <div class="mt-1 text-[10px] font-black uppercase tracking-widest ${entry.is_auto ? 'text-amber-600' : 'text-indigo-600'}">
+                    ${entry.is_auto ? 'Auto-Flagged' : 'Manual Entry'}
+                </div>
+            </td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${entry.violation_count}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${entry.pending_challans}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${entry.date_added}</td>
+            <td class="px-6 py-4">
+                <form method="post" action="${blacklistRemoveUrl}">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="entry_id" value="${entry.id}">
+                    <button type="submit" class="rounded-xl border border-rose-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-rose-600 transition hover:bg-rose-50">Remove</button>
+                </form>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function refreshBlacklistList() {
+    try {
+        const params = buildBlacklistParams();
+        const response = await fetch(`{% url "admin_panel:blacklist_live" %}?${params.toString()}`, { cache: 'no-store' });
+        const data = await response.json();
+        renderBlacklistSummary(data.summary);
+        renderBlacklistRows(data.entries || []);
+    } catch (error) {
+        console.error('Unable to refresh blacklist data.', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setInterval(refreshBlacklistList, 5000);
+});
+</script>
+{% endblock extra_js %}

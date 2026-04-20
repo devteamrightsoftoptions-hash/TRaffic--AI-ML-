@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Junctions{% endblock %}
+
+{% block extra_css %}
+<style>
+    #coordinatePicker {
+        position: relative;
+        min-height: 320px;
+        border-radius: 16px;
+        background:
+            linear-gradient(180deg, rgba(13, 110, 253, 0.12), rgba(25, 135, 84, 0.12)),
+            repeating-linear-gradient(0deg, rgba(255,255,255,0.45), rgba(255,255,255,0.45) 39px, rgba(0,0,0,0.04) 40px),
+            repeating-linear-gradient(90deg, rgba(255,255,255,0.45), rgba(255,255,255,0.45) 39px, rgba(0,0,0,0.04) 40px);
+        cursor: crosshair;
+        overflow: hidden;
+    }
+    #coordinateMarker {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #dc3545;
+        box-shadow: 0 0 0 8px rgba(220, 53, 69, 0.15);
+        transform: translate(-50%, -50%);
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Add Junction</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Junction Name</label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Location Name / Address</label>
+                            <input type="text" name="location" id="locationInput" class="form-control" placeholder="Example: MG Road Junction">
+                            <small class="text-muted">You can type it manually or leave it blank and save only coordinates.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Camera ID</label>
+                            <input type="text" name="camera_id" class="form-control" placeholder="Example: CAM-01">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Risk Level</label>
+                            <select name="risk_level" class="form-select">
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label">Latitude</label>
+                                <input type="text" name="latitude" id="latitudeInput" class="form-control" placeholder="12.97160">
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label">Longitude</label>
+                                <input type="text" name="longitude" id="longitudeInput" class="form-control" placeholder="77.59460">
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="button" id="liveLocationBtn" class="btn btn-outline-primary">Use Live Location</button>
+                            <button type="button" id="clearCoordsBtn" class="btn btn-outline-secondary">Clear Coordinates</button>
+                        </div>
+                        <div id="locationStatus" class="small text-muted mt-2">Use browser GPS for live coordinates or click the coordinate picker for manual entry.</div>
+                        <button type="submit" class="btn btn-danger w-100 mt-4">Save Junction</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Manual Coordinate Picker</h5>
+                </div>
+                <div class="card-body">
+                    <div id="coordinatePicker" class="border">
+                        <div id="coordinateMarker"></div>
+                        <div class="position-absolute top-0 start-0 p-2 small text-muted">North</div>
+                        <div class="position-absolute bottom-0 start-0 p-2 small text-muted">South</div>
+                        <div class="position-absolute top-50 start-0 translate-middle-y p-2 small text-muted">West</div>
+                        <div class="position-absolute top-50 end-0 translate-middle-y p-2 small text-muted">East</div>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0">This picker maps clicks to an India-oriented latitude and longitude range for quick manual setup.</p>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Configured Junctions</h5>
+                    <span class="badge bg-dark">{{ junctions|length }} total</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Location</th>
+                                <th>Risk</th>
+                                <th>Camera ID</th>
+                                <th>Coordinates</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for junction in junctions %}
+                            <tr>
+                                <td>{{ junction.name }}</td>
+                                <td>{{ junction.location }}</td>
+                                <td>
+                                    <span class="badge {% if junction.risk_level == 'high' %}bg-danger{% elif junction.risk_level == 'medium' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                        {{ junction.get_risk_level_display }}
+                                    </span>
+                                </td>
+                                <td>{{ junction.camera_id|default:"Not set" }}</td>
+                                <td>
+                                    {% if junction.latitude is not None and junction.longitude is not None %}
+                                    <small>{{ junction.latitude|floatformat:5 }}, {{ junction.longitude|floatformat:5 }}</small>
+                                    {% else %}
+                                    <small class="text-muted">Not set</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">No junctions added yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const picker = document.getElementById('coordinatePicker');
+    const marker = document.getElementById('coordinateMarker');
+    const latitudeInput = document.getElementById('latitudeInput');
+    const longitudeInput = document.getElementById('longitudeInput');
+    const locationInput = document.getElementById('locationInput');
+    const liveLocationBtn = document.getElementById('liveLocationBtn');
+    const clearCoordsBtn = document.getElementById('clearCoordsBtn');
+    const locationStatus = document.getElementById('locationStatus');
+
+    const INDIA_BOUNDS = {
+        minLat: 6.0,
+        maxLat: 38.0,
+        minLng: 68.0,
+        maxLng: 98.0,
+    };
+
+    function updateMarker(lat, lng) {
+        if (!lat || !lng) {
+            marker.style.display = 'none';
+            return;
+        }
+        const top = ((INDIA_BOUNDS.maxLat - lat) / (INDIA_BOUNDS.maxLat - INDIA_BOUNDS.minLat)) * 100;
+        const left = ((lng - INDIA_BOUNDS.minLng) / (INDIA_BOUNDS.maxLng - INDIA_BOUNDS.minLng)) * 100;
+        marker.style.top = `${top}%`;
+        marker.style.left = `${left}%`;
+        marker.style.display = 'block';
+    }
+
+    function setCoordinates(lat, lng, sourceLabel) {
+        latitudeInput.value = lat.toFixed(6);
+        longitudeInput.value = lng.toFixed(6);
+        updateMarker(lat, lng);
+        locationStatus.textContent = `${sourceLabel}: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+        if (!locationInput.value.trim()) {
+            locationInput.value = sourceLabel === 'Live location captured' ? 'Live location' : 'Manual coordinate selection';
+        }
+    }
+
+    picker.addEventListener('click', (event) => {
+        const rect = picker.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        const lat = INDIA_BOUNDS.maxLat - y * (INDIA_BOUNDS.maxLat - INDIA_BOUNDS.minLat);
+        const lng = INDIA_BOUNDS.minLng + x * (INDIA_BOUNDS.maxLng - INDIA_BOUNDS.minLng);
+        setCoordinates(lat, lng, 'Manual location selected');
+    });
+
+    liveLocationBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+            locationStatus.textContent = 'Live location is not supported in this browser.';
+            return;
+        }
+        locationStatus.textContent = 'Fetching live location...';
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                setCoordinates(position.coords.latitude, position.coords.longitude, 'Live location captured');
+            },
+            () => {
+                locationStatus.textContent = 'Unable to fetch live location. You can still enter it manually.';
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+
+    clearCoordsBtn.addEventListener('click', () => {
+        latitudeInput.value = '';
+        longitudeInput.value = '';
+        marker.style.display = 'none';
+        locationStatus.textContent = 'Coordinates cleared. Use live location or click the picker again.';
+    });
+
+    const initialLat = parseFloat(latitudeInput.value);
+    const initialLng = parseFloat(longitudeInput.value);
+    if (!Number.isNaN(initialLat) && !Number.isNaN(initialLng)) {
+        updateMarker(initialLat, initialLng);
+    }
+})();
+</script>
+{% endblock %}

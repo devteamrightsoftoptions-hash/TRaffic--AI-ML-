@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}About Us | Traffic Safety AI{% endblock %}
+
+{% block content %}
+<section class="py-5 bg-dark text-white text-center">
+    <div class="container py-4">
+        <h1 class="display-4 fw-bold mb-4">Our Mission</h1>
+        <p class="lead text-white-50 px-md-5">To zero-out city fatalities through high-precision AI and proactive
+            traffic monitoring.</p>
+    </div>
+</section>
+
+<section class="py-5 bg-white">
+    <div class="container py-5">
+        <div class="row align-items-center g-5">
+            <div class="col-md-6">
+                <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=1000"
+                    class="img-fluid rounded-3 shadow-lg" alt="Team">
+            </div>
+            <div class="col-md-6">
+                <h2 class="fw-bold mb-4">Traffic Safety for Everyone</h2>
+                <p class="text-muted">Our platform bridges the gap between city planning and advanced machine learning.
+                    We provide a space where citizens can report risks and authorities can act on real-time data.</p>
+                <div class="mt-4 d-grid gap-3">
+                    <div class="d-flex align-items-center p-3 border rounded shadow-sm bg-white hover-up d-flex">
+                        <i class="fa-solid fa-check-circle text-success fs-3 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-0">Real-Time Evidence Based Insights</h6>
+                            <p class="mb-0 text-muted small">Metrics are generated from live ingested events and verified dataset runs.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

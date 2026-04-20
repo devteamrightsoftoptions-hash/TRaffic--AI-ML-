@@ -1,0 +1,88 @@
+{% extends "user/base_user.html" %}
+
+{% block dashboard_content %}
+<div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 animate-fade-in-up">
+    <!-- Today's Alert Summary -->
+    <div class="stat-card md:col-span-1">
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Real-time alerts</p>
+        <div class="space-y-4">
+            <div class="flex items-center justify-between p-3 bg-rose-50 rounded-xl border border-rose-100">
+                <span class="text-sm font-bold text-rose-900">Critical</span>
+                <span class="px-2 py-0.5 bg-rose-200 text-rose-900 rounded text-xs font-bold">{{ critical_count|default:0 }}</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-amber-50 rounded-xl border border-amber-100">
+                <span class="text-sm font-bold text-amber-900">High Risk</span>
+                <span class="px-2 py-0.5 bg-amber-200 text-amber-900 rounded text-xs font-bold">{{ high_count|default:0 }}</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-indigo-50 rounded-xl border border-indigo-100">
+                <span class="text-sm font-bold text-indigo-900">Low/Medium</span>
+                <span class="px-2 py-0.5 bg-indigo-200 text-indigo-900 rounded text-xs font-bold">{{ low_count|default:0 }}</span>
+            </div>
+        </div>
+        <p class="text-xs text-slate-500 mt-6 italic">"Real-time alerts are pushed directly to your dashboard via the AI engine."</p>
+    </div>
+
+    <!-- Main Alert History -->
+    <div class="md:col-span-3 bg-white rounded-3xl p-8 border border-slate-200 shadow-sm overflow-hidden">
+        <div class="flex justify-between items-center mb-8">
+            <h3 class="text-xl font-display font-bold text-slate-900">Alert History Log</h3>
+            <button class="flex items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Log
+            </button>
+        </div>
+
+        <div class="space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+            {% for alert in safety_alerts %}
+            <div class="p-6 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-white hover:border-indigo-200 transition group">
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="flex-shrink-0">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center 
+                            {% if alert.severity == 'HIGH' or alert.severity == 'CRITICAL' %}bg-rose-100 text-rose-600{% elif alert.severity == 'MEDIUM' %}bg-amber-100 text-amber-600{% else %}bg-indigo-100 text-indigo-600{% endif %}">
+                            <i data-lucide="{% if 'PEDESTRIAN' in alert.alert_type %}user-x{% elif 'BRAKE' in alert.alert_type %}zap{% else %}alert-triangle{% endif %}" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="text-base font-display font-bold text-slate-900">
+                                    {% if 'PEDESTRIAN' in alert.alert_type %}Pedestrian Warning
+                                    {% elif 'BRAKE' in alert.alert_type %}Hard Braking detected
+                                    {% else %}{{ alert.alert_type|title }}{% endif %}
+                                </h4>
+                                <p class="text-xs font-bold text-slate-400 monitoring-pulse mt-0.5">{{ alert.timestamp|date:"d M | H:i:s" }}</p>
+                            </div>
+                            <span class="status-badge 
+                                {% if alert.severity == 'HIGH' or alert.severity == 'CRITICAL' %}status-danger{% elif alert.severity == 'MEDIUM' %}status-warning{% else %}status-safe{% endif %}">
+                                {{ alert.severity }} Severity
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed max-w-2xl">
+                            {{ alert.message|default:"A potential safety hazard was identified at this timestamp on the junction monitoring feed." }}
+                        </p>
+                        
+                        <div class="mt-4 flex items-center gap-6">
+                            <div class="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                {{ alert.location|default:"Monitored Junction" }}
+                            </div>
+                            <div class="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                Camera ID: CAM-{{ alert.id|slice:":4"|default:"0912" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="py-24 text-center">
+                <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-slate-100">
+                    <i data-lucide="shield-check" class="w-10 h-10 text-emerald-200"></i>
+                </div>
+                <h4 class="text-xl font-display font-medium text-slate-900 mb-2">Maximum Safety Maintained</h4>
+                <p class="text-slate-400 max-w-sm mx-auto">Your driving history shows no safety alerts. The AI continues to monitor in real-time.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

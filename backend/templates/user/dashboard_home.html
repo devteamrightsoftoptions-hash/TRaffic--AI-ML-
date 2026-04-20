@@ -1,0 +1,316 @@
+{% extends "user/base_user.html" %}
+
+{% block dashboard_content %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-fade-in-up">
+    <!-- Today's Status -->
+    <div class="stat-card">
+        <div class="flex justify-between items-start mb-4">
+            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <span class="status-badge status-{{ status|lower }}">{{ status }}</span>
+        </div>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Today's Status</p>
+        <h2 class="text-2xl font-display font-bold text-slate-900">{% if status == 'Safe' %}Safe Driving{% else %}Warning Detected{% endif %}</h2>
+    </div>
+
+    <!-- Total Violations -->
+    <div class="stat-card">
+        <div class="flex justify-between items-start mb-4">
+            <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+                <i data-lucide="file-warning" class="w-6 h-6"></i>
+            </div>
+        </div>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Violations</p>
+        <h2 class="text-2xl font-display font-bold text-slate-900">{{ violation_count }}</h2>
+    </div>
+
+    <!-- Last Activity -->
+    <div class="stat-card">
+        <div class="flex justify-between items-start mb-4">
+            <div class="p-2 bg-cyan-50 text-cyan-600 rounded-lg">
+                <i data-lucide="clock" class="w-6 h-6"></i>
+            </div>
+        </div>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Last Detected Activity</p>
+        <h2 class="text-lg font-display font-bold text-slate-900">{{ last_activity|date:"d M, H:i"|default:"No detected data" }}</h2>
+    </div>
+
+    <!-- Safety Score -->
+    <div class="stat-card ring-2 ring-indigo-500 ring-offset-2">
+        <div class="flex justify-between items-start mb-4">
+            <div class="p-2 bg-indigo-600 text-white rounded-lg">
+                <i data-lucide="award" class="w-6 h-6"></i>
+            </div>
+        </div>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Safety Score</p>
+        <h2 class="text-3xl font-display font-bold text-indigo-600">{{ safety_score|floatformat:1 }}%</h2>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- Recent Activity Timeline -->
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-display font-bold text-slate-900">Recent Driving Events</h3>
+                <a href="{% url 'public_portal:driving_activity' %}" class="text-sm font-bold text-indigo-600 hover:text-indigo-700">View Details</a>
+            </div>
+            
+            <div class="space-y-6">
+                {% for event in recent_violations %}
+                <div class="flex gap-4 items-start step-indicator">
+                    <div class="step-dot bg-rose-500"></div>
+                    <div class="flex-grow">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-900">{{ event.get_violation_type_display }}</h4>
+                                <p class="text-xs text-slate-500">{{ event.video_source.name|default:"Unknown Junction" }}</p>
+                            </div>
+                            <span class="text-xs font-medium text-slate-400">{{ event.timestamp|date:"H:i" }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-12 text-center">
+                    <i data-lucide="check-circle-2" class="w-12 h-12 text-emerald-100 mx-auto mb-4"></i>
+                    <p class="text-slate-400">No recent violations recorded. Good job!</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+            <h3 class="text-xl font-display font-bold text-slate-900 mb-6">Real-Time Insights</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 italic text-slate-600 text-sm">
+                    "AI has detected safe proximity to pedestrians in 98% of your recent drives."
+                </div>
+                <div class="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 italic text-indigo-700 text-sm">
+                    "Your safety score is better than 85% of drivers in your area."
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW: Location Context Card -->
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm relative overflow-hidden">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                    <h3 class="text-xl font-display font-bold text-slate-900">Safety Map & Location</h3>
+                    <p id="location-display" class="text-xs text-slate-500 mt-1 uppercase tracking-widest font-bold">Initializing location services...</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="enableLocation" class="px-4 py-2 bg-indigo-50 text-indigo-600 text-xs font-bold rounded-lg border border-indigo-100 hover:bg-indigo-100 transition">Enable Live GPS</button>
+                    <div class="relative group">
+                        <input type="text" id="manualLocation" placeholder="Search Junction/City..." class="p-2 pr-10 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:ring-1 focus:ring-indigo-500 outline-none w-48">
+                        <button id="searchLocation" class="absolute right-2 top-1.5 text-slate-400 group-focus-within:text-indigo-600">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="dashboardMap" class="h-64 rounded-2xl bg-slate-50 border border-slate-100 mb-4 z-0"></div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <p class="text-[10px] uppercase font-bold text-slate-400">Nearest Junction</p>
+                    <p id="nearestJunction" class="text-sm font-bold text-slate-900">Calculating...</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <p class="text-[10px] uppercase font-bold text-slate-400">Risk Assessment</p>
+                    <p class="text-sm font-bold text-emerald-600 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Low Risk Area
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="space-y-8">
+        <!-- Safety Score Visual -->
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center">
+            <h3 class="text-lg font-display font-bold text-slate-900 mb-6">Your Safety Score</h3>
+            <div class="relative inline-flex items-center justify-center p-1 mb-6">
+                <svg class="w-32 h-32 transform -rotate-90">
+                    <circle cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-100" />
+                    <circle id="safetyScoreCircle" cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" class="text-indigo-600 transition-all duration-1000 ease-out" 
+                        stroke-dasharray="364.4" stroke-dashoffset="364.4" />
+                </svg>
+                <span class="absolute text-2xl font-display font-bold text-indigo-600">{{ safety_score|floatformat:0 }}</span>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">Based on your driving patterns and recorded history.</p>
+            <a href="{% url 'public_portal:behavior_analysis' %}" class="w-full inline-flex justify-center items-center py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition">Analyze Behavior</a>
+        </div>
+
+        <!-- System Status -->
+        <div class="bg-slate-900 rounded-3xl p-8 text-white">
+            <h3 class="text-lg font-display font-bold mb-4">Traffic System</h3>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-400">AI Engine</span>
+                    <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-400">Plate Detection</span>
+                    <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Active</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-400">Location Tagging</span>
+                    <span class="flex items-center gap-1.5 text-indigo-400">Ready</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Existing Safety Score Animation ---
+        const score = parseFloat("{{ safety_score|floatformat:0|default:'0' }}");
+        const circle = document.getElementById('safetyScoreCircle');
+        if (circle) {
+            const radius = circle.r.baseVal.value;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (score / 100) * circumference;
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+            circle.style.strokeDashoffset = circumference;
+            setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+        }
+
+        // --- NEW: Location & Map Logic ---
+        const junctions = {{ junctions_json|safe|default:"[]" }};
+        const dashboardMapNode = document.getElementById('dashboardMap');
+        const locationDisplay = document.getElementById('location-display');
+        const nearestJunctionNode = document.getElementById('nearestJunction');
+        const enableGPSBtn = document.getElementById('enableLocation');
+        const manualInput = document.getElementById('manualLocation');
+        const searchBtn = document.getElementById('searchLocation');
+
+        let map = null;
+        let userMarker = null;
+        let junctionMarkers = L.layerGroup();
+
+        function initDashboardMap(lat = 20.5937, lon = 78.9629, zoom = 5) {
+            if (!dashboardMapNode) return;
+            if (map) map.remove();
+            
+            map = L.map('dashboardMap').setView([lat, lon], zoom);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+            
+            junctionMarkers.addTo(map);
+            renderJunctions();
+        }
+
+        function renderJunctions() {
+            junctionMarkers.clearLayers();
+            junctions.forEach(j => {
+                if (j.lat && j.lon) {
+                    L.circleMarker([j.lat, j.lon], {
+                        radius: 6,
+                        fillColor: "#4f46e5",
+                        color: "#fff",
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.8
+                    }).addTo(junctionMarkers).bindPopup(`<b>${j.name}</b><br>Monitored Junction`);
+                }
+            });
+        }
+
+        function calculateNearest(userLat, userLon) {
+            if (!junctions.length) return;
+            
+            let minDest = Infinity;
+            let closest = null;
+
+            junctions.forEach(j => {
+                const d = haversine(userLat, userLon, j.lat, j.lon);
+                if (d < minDest) {
+                    minDest = d;
+                    closest = j;
+                }
+            });
+
+            if (closest) {
+                nearestJunctionNode.innerHTML = `${closest.name} <span class="text-[10px] text-indigo-500">(${minDest.toFixed(1)}km)</span>`;
+            }
+        }
+
+        function haversine(lat1, lon1, lat2, lon2) {
+            const R = 6371; 
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        async function reverseGeocode(lat, lon) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                const data = await res.json();
+                locationDisplay.textContent = data.display_name.split(',').slice(0, 3).join(',');
+            } catch (e) {
+                locationDisplay.textContent = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+            }
+        }
+
+        async function searchLocation() {
+            const query = manualInput.value;
+            if (!query) return;
+            
+            locationDisplay.textContent = "Searching...";
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1`);
+                const data = await res.json();
+                if (data.length > 0) {
+                    const { lat, lon, display_name } = data[0];
+                    const nLat = parseFloat(lat);
+                    const nLon = parseFloat(lon);
+                    updateUserLocation(nLat, nLon, display_name);
+                } else {
+                    locationDisplay.textContent = "Location not found";
+                }
+            } catch (e) {
+                locationDisplay.textContent = "Search failed";
+            }
+        }
+
+        function updateUserLocation(lat, lon, label = null) {
+            if (!map) initDashboardMap(lat, lon, 13);
+            else map.setView([lat, lon], 13);
+
+            if (userMarker) userMarker.setLatLng([lat, lon]);
+            else userMarker = L.marker([lat, lon]).addTo(map).bindPopup("Your Location").openPopup();
+
+            if (label) locationDisplay.textContent = label.split(',').slice(0, 2).join(',');
+            else reverseGeocode(lat, lon);
+
+            calculateNearest(lat, lon);
+        }
+
+        enableGPSBtn.addEventListener('click', () => {
+            if (navigator.geolocation) {
+                locationDisplay.textContent = "Locating...";
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => updateUserLocation(pos.coords.latitude, pos.coords.longitude),
+                    () => { locationDisplay.textContent = "GPS Access Denied"; }
+                );
+            }
+        });
+
+        searchBtn.addEventListener('click', searchLocation);
+        manualInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') searchLocation(); });
+
+        initDashboardMap();
+    });
+</script>
+{% endblock %}

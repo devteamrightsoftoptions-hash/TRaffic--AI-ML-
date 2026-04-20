@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Driver Behaviour | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Driver Behaviour Profiles</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Profiles are computed from approved violations only</p>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="glass-card p-6 rounded-2xl border border-white/5">
+                <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="md:col-span-3">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Vehicle Plate Search</label>
+                        <input type="text" name="plate" value="{{ plate_query }}" placeholder="Search approved profile by vehicle plate" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-700 focus:outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button class="w-full px-4 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Search</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="space-y-6">
+                {% for d in driver_histories %}
+                <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                    <div class="p-6 border-b border-white/5 bg-white/5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-display font-bold text-white tracking-tight">{{ d.vehicle_plate }}</h2>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-2">
+                                Violations: {{ d.violation_count }} {% if d.last_violation %}• Last approved: {{ d.last_violation|date:"Y-m-d H:i" }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if d.category == 'SAFE' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif d.category == 'MODERATE' %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% else %}bg-red-500/10 text-red-300 border border-red-500/20{% endif %}">
+                                {{ d.category }}
+                            </span>
+                            {% if d.is_blacklisted %}
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-300 border border-red-500/20">Blacklisted</span>
+                            {% endif %}
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">
+                                Behaviour score {{ d.score }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                            <h3 class="text-xs font-bold text-white uppercase tracking-widest mb-4">Profile Summary</h3>
+                            <div class="space-y-3 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400">Vehicle plate</span>
+                                    <span class="text-white font-mono">{{ d.vehicle_plate }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400">Behaviour score</span>
+                                    <span class="text-white">{{ d.score }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400">Risk category</span>
+                                    <span class="text-white">{{ d.category }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400">Approved violations</span>
+                                    <span class="text-white">{{ d.violation_count }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:col-span-2 rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
+                            <div class="p-5 border-b border-white/5">
+                                <h3 class="text-xs font-bold text-white uppercase tracking-widest">Approved Violation History</h3>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm whitespace-nowrap">
+                                    <thead>
+                                        <tr class="bg-white/5 border-b border-white/10">
+                                            <th class="px-5 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Timestamp</th>
+                                            <th class="px-5 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Violation</th>
+                                            <th class="px-5 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Plate</th>
+                                            <th class="px-5 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Payment</th>
+                                            <th class="px-5 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-white/5">
+                                        {% for v in d.violations %}
+                                        <tr class="hover:bg-white/[0.02] transition-colors">
+                                            <td class="px-5 py-4 text-slate-400 font-mono">{{ v.date }}</td>
+                                            <td class="px-5 py-4 text-white">{{ v.type }}</td>
+                                            <td class="px-5 py-4 text-slate-300 font-mono">{{ v.plate }}</td>
+                                            <td class="px-5 py-4">
+                                                <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if v.is_paid %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">
+                                                    {% if v.is_paid %}Paid{% else %}Outstanding{% endif %}
+                                                </span>
+                                            </td>
+                                            <td class="px-5 py-4">
+                                                <a href="{% url 'dashboard:violation_detection' %}?q={{ v.plate }}" class="text-primary-light hover:text-white text-xs font-bold uppercase tracking-widest">Open review</a>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="5" class="px-5 py-10 text-center text-slate-500">No approved violations are linked to this vehicle profile.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card rounded-2xl border border-white/5 py-20 text-center">
+                    <i data-lucide="user-search" class="w-12 h-12 mx-auto mb-4 text-slate-700"></i>
+                    <p class="text-sm text-slate-400">No approved driver behaviour profiles are available for the current filter.</p>
+                </div>
+                {% endfor %}
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

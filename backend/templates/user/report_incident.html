@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Report Incident | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Report Incident</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Submit real citizen reports for accidents, hazards, and unsafe road conditions</p>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-4xl">
+            {% include 'user/messages.html' %}
+
+            <div class="glass-card rounded-2xl border border-white/5 p-8">
+                <form action="{% url 'public_portal:report_incident' %}" method="post" enctype="multipart/form-data" class="space-y-6">
+                    {% csrf_token %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Incident Type</label>
+                            <select name="incident_type" required class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm text-white focus:outline-none">
+                                <option value="">Select type</option>
+                                <option value="ACCIDENT">Road accident</option>
+                                <option value="BEHAVIOUR">Dangerous driving behaviour</option>
+                                <option value="SIGNAL">Signal malfunction</option>
+                                <option value="PEDESTRIAN">Pedestrian risk area</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Location Description</label>
+                            <input type="text" name="location" required placeholder="e.g. MG Road Junction, Kochi" class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm text-white placeholder:text-slate-700 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Detailed Description</label>
+                        <textarea name="description" rows="7" required placeholder="Describe exactly what happened, what vehicles or pedestrians were involved, and why it is unsafe." class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm text-white placeholder:text-slate-700 focus:outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Attach Evidence (optional)</label>
+                        <input type="file" name="attachment" class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm text-slate-300">
+                    </div>
+
+                    <button type="submit" class="px-6 py-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                        Submit Citizen Report
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

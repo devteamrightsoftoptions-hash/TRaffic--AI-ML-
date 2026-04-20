@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Us | Traffic Safety AI{% endblock %}
+
+{% block content %}
+<section class="py-5 bg-dark text-white text-center">
+    <div class="container py-4 text-center">
+        <h1 class="display-4 fw-bold mb-4">Get In Touch</h1>
+        <p class="lead text-white-50 px-md-5">We are here to help and answer any questions you may have.</p>
+    </div>
+</section>
+
+<section class="py-5 bg-white">
+    <div class="container py-5">
+        <div class="row g-5">
+            <div class="col-md-5">
+                <h4 class="fw-bold mb-4">Our Contact Information</h4>
+                <div class="mb-4">
+                    <p class="mb-1 text-muted small">City Traffic Authority HQ</p>
+                    <p class="fw-bold mb-0">123 Smart City Avenue</p>
+                    <p class="fw-bold mb-0">City Tower, 45678</p>
+                </div>
+                <div class="mb-4">
+                    <p class="mb-1 text-muted small">Support Email</p>
+                    <p class="fw-bold mb-0">support@traffic.ai</p>
+                </div>
+                <div class="mb-4">
+                    <p class="mb-1 text-muted small">Phone Number</p>
+                    <p class="fw-bold mb-0">+1 (555) 012-3490</p>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="card p-4 shadow-sm border-0 bg-light">
+                    <form action="#" method="POST">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Name</label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Email</label>
+                                <input type="email" class="form-control" name="email" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-bold small">Subject</label>
+                                <input type="text" class="form-control" name="subject" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-bold small">Message</label>
+                                <textarea name="message" rows="5" class="form-control" required></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-orange text-white w-100">Send Message</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

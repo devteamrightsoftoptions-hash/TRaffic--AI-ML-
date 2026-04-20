@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Traffic System{% endblock %}</title>
+    {% load static %}
+    <!-- Premium Fonts & Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background-color: #f8fafc; 
+            scroll-behavior: smooth;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #4f46e5, #9333ea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .nav-blur {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col text-slate-700 overflow-x-hidden">
+
+    {% block navbar %}
+    <!-- Global Navbar (For non-dashboard pages like Landing, Login, Register) -->
+    <nav class="fixed top-0 left-0 right-0 z-[60] py-4 px-6 md:px-12 transition-all duration-300 nav-blur bg-white/70 border-b border-slate-200/50">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-2 transition-transform hover:scale-105">
+                <div class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-indigo-100">
+                    <i data-lucide="traffic-cone" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xl font-extrabold text-slate-900 tracking-tight italic">Smart<span class="text-indigo-600">Traffic</span></span>
+            </a>
+            
+            <div class="hidden md:flex items-center space-x-8 text-sm font-bold text-slate-500">
+                 {% if user.is_authenticated %}
+                    {% if user.profile.role == 'admin' %}
+                    <a href="{% url 'admin_panel:dashboard' %}" class="hover:text-indigo-600 transition-colors">Admin Dashboard</a>
+                    {% else %}
+                    <a href="{% url 'user:dashboard' %}" class="hover:text-indigo-600 transition-colors">User Dashboard</a>
+                    {% endif %}
+                 {% else %}
+                    <a href="/#features" class="hover:text-indigo-600 transition-colors">Features</a>
+                    <a href="/#how-it-works" class="hover:text-indigo-600 transition-colors">Process</a>
+                 {% endif %}
+            </div>
+
+            <div class="flex items-center space-x-3">
+                {% if user.is_authenticated %}
+                <div class="hidden sm:flex flex-col text-right mr-3">
+                    <span class="text-xs font-black text-slate-900 leading-none">{{ user.username }}</span>
+                    <span class="text-[9px] font-bold text-indigo-500 uppercase tracking-widest mt-1">{{ user.profile.get_role_display }}</span>
+                </div>
+                <a href="{% url 'accounts:logout' %}" class="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-600 transition-all shadow-xl shadow-slate-100 italic">Logout</a>
+                {% else %}
+                <a href="{% url 'accounts:login' %}" class="px-5 py-2 text-sm font-bold text-slate-700 hover:text-indigo-600 transition-colors">Login</a>
+                <a href="{% url 'accounts:register' %}" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-100 transform hover:scale-105 transition-all">Get Started</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    {% endblock %}
+
+    <div class="flex-1 flex flex-col pt-20">
+        {% if messages %}
+        <div class="container mx-auto px-6 pt-4 space-y-3 relative z-[70]">
+            {% for message in messages %}
+            <div class="flex items-center justify-between p-4 rounded-2xl border bg-white/80 backdrop-blur-md shadow-lg
+                {% if message.tags == 'success' %}border-emerald-100 text-emerald-700
+                {% elif message.tags == 'error' %}border-rose-100 text-rose-700
+                {% else %}border-indigo-100 text-indigo-700{% endif %}" data-aos="fade-down">
+                <div class="flex items-center space-x-3">
+                    <i data-lucide="{% if message.tags == 'success' %}check-circle{% else %}info{% endif %}" class="w-5 h-5"></i>
+                    <p class="font-black text-xs uppercase tracking-widest italic">{{ message }}</p>
+                </div>
+                <button onclick="this.parentElement.remove()" class="opacity-40 hover:opacity-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    {% block footer %}
+    <footer class="bg-indigo-950 py-12 text-slate-500 border-t border-white/5">
+        <div class="container mx-auto px-6 text-center">
+            <div class="flex flex-col items-center space-y-6">
+                <div class="flex items-center space-x-2 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all cursor-crosshair">
+                    <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center text-white">
+                        <i data-lucide="traffic-cone" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-lg font-black text-white tracking-tighter uppercase italic">Smart<span class="text-indigo-500">Traffic</span></span>
+                </div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.4em] max-w-md italic">AI-Neural Safety Infrastructure • Metropolitan Deployment</p>
+                <div class="w-12 h-px bg-white/10"></div>
+                <p class="text-[9px] font-black uppercase text-slate-600">&copy; 2026 Inteliggent Smart Traffic Safety. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+    {% endblock %}
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        lucide.createIcons();
+        AOS.init({ duration: 800, once: true });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}Authority Dashboard | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Authority Command Dashboard</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">
+                    Real traffic safety data only • Last recorded event: {{ stats.latest_activity_display }}
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{% url 'dashboard:video_processing' %}" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                    Open Video Processing
+                </a>
+                <div class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-bold uppercase tracking-widest">
+                    {{ stats.today_label }}
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Distinct Vehicles</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ stats.total_vehicles }}</span>
+                        <i data-lucide="car-front" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Live Authority Status</p>
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p id="location-status" class="text-sm text-white font-bold leading-tight">Initializing grid...</p>
+                            <p id="location-coords" class="text-[10px] font-mono text-slate-500 mt-2 uppercase tracking-widest">Connecting to satellites...</p>
+                            <p id="location-address" class="text-[10px] font-bold text-primary-light uppercase tracking-widest mt-1 hidden"></p>
+                        </div>
+                        <i data-lucide="satellite-dish" class="w-5 h-5 text-emerald-400 animate-pulse"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Nearest Operational Feed</p>
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p id="nearest-junction-name" class="text-base font-display font-bold text-white leading-tight">Searching...</p>
+                            <p id="nearest-junction-meta" class="text-[10px] text-slate-500 mt-2 uppercase tracking-widest">Awaiting spatial lock</p>
+                            <button id="nearest-junction-action" class="hidden mt-3 px-3 py-1 rounded-lg bg-primary/20 border border-primary/20 text-primary-light text-[9px] font-black uppercase tracking-widest hover:bg-primary/30 transition-all">Inspect Junction</button>
+                        </div>
+                        <i data-lucide="map-pin" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Detected Violations</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ stats.total_violations }}</span>
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Near-Miss Events</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ stats.near_misses }}</span>
+                        <i data-lucide="activity" class="w-5 h-5 text-secondary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">High Risk Junctions</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ stats.high_risk_junctions }}</span>
+                        <i data-lucide="map-pinned" class="w-5 h-5 text-orange-400"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Pending Reviews</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ stats.pending_reviews }}</span>
+                        <i data-lucide="clipboard-check" class="w-5 h-5 text-amber-400"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Open Disputes / Jobs</p>
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <span class="text-4xl font-display font-bold text-white">{{ stats.open_disputes }}</span>
+                            <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-2">Jobs in queue: {{ stats.processing_jobs }}</p>
+                        </div>
+                        <i data-lucide="scale" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 glass-card rounded-2xl border border-white/5 overflow-hidden">
+                    <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                        <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                            <i data-lucide="line-chart" class="w-4 h-4 mr-2 text-primary-light"></i>
+                            Violation Events By Hour
+                        </h2>
+                    </div>
+                    <div class="p-6 h-[340px]">
+                        <canvas id="violationTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                    <div class="p-6 border-b border-white/5 bg-white/5">
+                        <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                            <i data-lucide="pie-chart" class="w-4 h-4 mr-2 text-secondary-light"></i>
+                            Violation Type Distribution
+                        </h2>
+                    </div>
+                    <div class="p-6 h-[340px] flex items-center justify-center">
+                        <canvas id="violationTypeChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                        <i data-lucide="list" class="w-4 h-4 mr-2 text-red-400"></i>
+                        Latest Violation Records
+                    </h2>
+                    <a href="{% url 'dashboard:violation_detection' %}" class="text-[10px] uppercase tracking-widest text-slate-400 hover:text-white">Open Review Queue</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10">
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Timestamp</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Type</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Plate</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Severity</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Review</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Location</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for v in recent_violations %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-6 py-4 text-slate-400 font-mono">{{ v.timestamp|date:"Y-m-d H:i:s" }}</td>
+                                <td class="px-6 py-4 text-white font-semibold">{{ v.type_display }}</td>
+                                <td class="px-6 py-4 text-slate-300 font-mono">{{ v.vehicle_plate }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ v.severity }}</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if v.review_status == 'APPROVED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif v.review_status == 'REJECTED' %}bg-red-500/10 text-red-300 border border-red-500/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">
+                                        {{ v.review_status|default:"PENDING_REVIEW" }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-slate-400">{{ v.video_source.name|default:"Unknown Junction" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-20 text-center">
+                                    <div class="flex flex-col items-center">
+                                        <i data-lucide="database-zap" class="w-12 h-12 text-slate-700 mb-4"></i>
+                                        <p class="text-slate-500 text-sm font-medium">No violation records have been ingested yet.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.font.family = 'Inter, sans-serif';
+
+    const trendCtx = document.getElementById('violationTrendChart').getContext('2d');
+    const trendGradient = trendCtx.createLinearGradient(0, 0, 0, 340);
+    trendGradient.addColorStop(0, 'rgba(79, 70, 229, 0.2)');
+    trendGradient.addColorStop(1, 'rgba(79, 70, 229, 0)');
+
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: {{ stats.trend_labels|safe|default:"[]" }},
+            datasets: [{
+                label: 'Violations Detected',
+                data: {{ stats.trend_data|safe|default:"[]" }},
+                borderColor: '#818CF8',
+                borderWidth: 3,
+                tension: 0.35,
+                fill: true,
+                backgroundColor: trendGradient,
+                pointBackgroundColor: '#818CF8',
+                pointBorderColor: '#0B0F19',
+                pointBorderWidth: 2,
+                pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+                x: { grid: { display: false }, border: { display: false } }
+            }
+        }
+    });
+
+    const typeCtx = document.getElementById('violationTypeChart').getContext('2d');
+    new Chart(typeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ stats.violation_type_labels|safe|default:"[]" }},
+            datasets: [{
+                data: {{ stats.violation_type_data|safe|default:"[]" }},
+                backgroundColor: ['#818CF8', '#F87171', '#FBBF24', '#22D3EE', '#34D399']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#94A3B8' } } }
+        }
+    });
+</script>
+
+<script>
+    const junctionRows = {{ junctions_json|safe|default:"[]" }};
+    const locationStatusNode = document.getElementById('location-status');
+    const locationCoordsNode = document.getElementById('location-coords');
+    const locationAddressNode = document.getElementById('location-address');
+    const nearestNameNode = document.getElementById('nearest-junction-name');
+    const nearestMetaNode = document.getElementById('nearest-junction-meta');
+    const nearestActionButton = document.getElementById('nearest-junction-action');
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const earthRadiusKm = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return earthRadiusKm * c;
+    }
+
+    let lastGeocodeTime = 0;
+    async function fetchPlaceName(lat, lon) {
+        const now = Date.now();
+        if (now - lastGeocodeTime < 10000) return;
+        lastGeocodeTime = now;
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, {
+                headers: { 'Accept-Language': 'en' }
+            });
+            const data = await response.json();
+            if (data && data.display_name) {
+                locationAddressNode.textContent = data.display_name;
+                locationAddressNode.classList.remove('hidden');
+                locationStatusNode.textContent = 'Operational Hub: ONLINE';
+            }
+        } catch (error) {
+            console.error('Error fetching place name:', error);
+        }
+    }
+
+    function updateNearestJunction(userLat, userLon) {
+        if (!junctionRows.length) return;
+        let nearest = null;
+        let nearestDist = Number.POSITIVE_INFINITY;
+        junctionRows.forEach(row => {
+            const d = haversineKm(userLat, userLon, row.lat, row.lon);
+            if (d < nearestDist) {
+                nearestDist = d;
+                nearest = { ...row, dist: d };
+            }
+        });
+        if (nearest) {
+            nearestNameNode.textContent = nearest.name;
+            nearestMetaNode.textContent = `${nearest.dist.toFixed(2)} km away • ${nearest.violation_count} violations`;
+            nearestActionButton.classList.remove('hidden');
+            nearestActionButton.onclick = () => {
+                window.location.href = "{% url 'dashboard:live_monitoring' %}";
+            };
+        }
+    }
+
+    function startTracking() {
+        if (!navigator.geolocation) {
+            locationStatusNode.textContent = 'Geolocation not supported';
+            return;
+        }
+        navigator.geolocation.watchPosition(
+            (pos) => {
+                const { latitude, longitude } = pos.coords;
+                locationStatusNode.textContent = 'Spatial Lock Established';
+                locationCoordsNode.textContent = `LAT ${latitude.toFixed(4)} • LON ${longitude.toFixed(4)}`;
+                fetchPlaceName(latitude, longitude);
+                updateNearestJunction(latitude, longitude);
+            },
+            (err) => {
+                locationStatusNode.textContent = 'Location Access Denied';
+            }
+        );
+    }
+
+    document.addEventListener('DOMContentLoaded', startTracking);
+</script>
+{% endblock %}

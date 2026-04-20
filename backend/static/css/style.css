@@ -1,0 +1,29 @@
+/* Main Style Definitions */
+:root {
+    --primary-blue: #0f172a;
+    --secondary-orange: #f97316;
+    --text-muted: #64748b;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    color: #1e293b;
+}
+
+.text-orange { color: var(--secondary-orange); }
+.bg-orange { background-color: var(--secondary-orange); }
+.btn-orange { background-color: var(--secondary-orange); border-color: var(--secondary-orange); color: white; }
+.btn-orange:hover { background-color: #ea580c; color: white; }
+
+.hover-up:hover { transform: translateY(-5px); transition: 0.3s; }
+
+.card { border-radius: 12px; }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+
+/* Animation for real-time indicators */
+@keyframes blink {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
+}
+.blink { animation: blink 1.5s infinite; }

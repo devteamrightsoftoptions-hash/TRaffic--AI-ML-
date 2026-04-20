@@ -1,0 +1,380 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Admin Dashboard{% endblock %}
+{% block header_title %}Authority Command Dashboard{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Authority Command Dashboard</h1>
+            <p class="mt-2 max-w-3xl text-sm text-slate-500">
+                Every value on this page is loaded from recorded video uploads, detections, violations,
+                near-miss logs, challans, blacklist entries, and completed payments stored in the system.
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <a href="{% url 'admin_panel:upload' %}" class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>Upload Video</span>
+            </a>
+            <a href="{% url 'analytics:dashboard' %}" class="inline-flex items-center gap-2 rounded-2xl border border-transparent bg-indigo-600 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-700 shadow-lg shadow-indigo-100">
+                <i data-lucide="bar-chart-3" class="h-4 w-4"></i>
+                <span>Advanced Analytics</span>
+            </a>
+            <a href="{% url 'admin_panel:heatmap' %}" class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                <i data-lucide="map" class="h-4 w-4"></i>
+                <span>View Heatmap</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Vehicles Detected</p>
+            <div class="mt-3 flex items-end justify-between gap-3">
+                <h2 id="metricVehicles" class="text-4xl font-black tracking-tight text-slate-900">{{ total_vehicles_detected }}</h2>
+                <i data-lucide="car-front" class="h-7 w-7 text-indigo-500"></i>
+            </div>
+            <p class="mt-3 text-xs font-bold text-slate-500">Tracked vehicles: <span id="metricTracked">{{ tracked_vehicles }}</span></p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violations Detected</p>
+            <div class="mt-3 flex items-end justify-between gap-3">
+                <h2 id="metricViolations" class="text-4xl font-black tracking-tight text-slate-900">{{ total_violations }}</h2>
+                <i data-lucide="alert-triangle" class="h-7 w-7 text-rose-500"></i>
+            </div>
+            <p class="mt-3 text-xs font-bold text-slate-500">Pending challans: <span id="metricPending">{{ pending_challans }}</span></p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Near-Miss Events</p>
+            <div class="mt-3 flex items-end justify-between gap-3">
+                <h2 id="metricNearMiss" class="text-4xl font-black tracking-tight text-slate-900">{{ near_miss_count }}</h2>
+                <i data-lucide="shield-alert" class="h-7 w-7 text-amber-500"></i>
+            </div>
+            <p class="mt-3 text-xs font-bold text-slate-500">Blacklisted vehicles: <span id="metricBlacklist">{{ blacklisted }}</span></p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">High-Risk Junctions</p>
+            <div class="mt-3 flex items-end justify-between gap-3">
+                <h2 id="metricHighRisk" class="text-4xl font-black tracking-tight text-slate-900">{{ high_risk_junction_count }}</h2>
+                <i data-lucide="traffic-cone" class="h-7 w-7 text-emerald-500"></i>
+            </div>
+            <p class="mt-3 text-xs font-bold text-slate-500">Processed videos: <span id="metricProcessed">{{ videos_processed }}</span></p>
+        </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.1fr,1.9fr]">
+        <div class="space-y-6">
+            <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">System Status</p>
+                        <h3 class="mt-2 text-lg font-black text-slate-900">Processing Monitor</h3>
+                    </div>
+                    <div class="flex items-center gap-2 rounded-full bg-slate-50 px-3 py-2">
+                        <span id="liveDot" class="h-3 w-3 rounded-full {% if system_live %}bg-emerald-500{% else %}bg-slate-300{% endif %}"></span>
+                        <span id="liveStatusLabel" class="text-xs font-black uppercase tracking-widest text-slate-700">{{ live_status_label }}</span>
+                    </div>
+                </div>
+                <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Uploads In Queue</p>
+                        <p id="metricProcessing" class="mt-2 text-2xl font-black text-slate-900">{{ processing_uploads }}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Paid Challans</p>
+                        <p id="metricPaid" class="mt-2 text-2xl font-black text-slate-900">{{ paid_challans }}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Videos</p>
+                        <p id="metricVideos" class="mt-2 text-2xl font-black text-slate-900">{{ total_videos }}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Revenue</p>
+                        <p class="mt-2 text-2xl font-black text-slate-900">Rs. <span id="metricRevenue">{{ total_revenue }}</span></p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Highest-Risk Junction</p>
+                    <h3 class="mt-2 text-lg font-black text-slate-900">Priority Monitoring Node</h3>
+                </div>
+                <div id="highRiskBlock" class="mt-5 rounded-2xl bg-slate-50 p-5">
+                    {% if high_risk_junction %}
+                    <p class="text-xl font-black text-slate-900">{{ high_risk_junction.name }}</p>
+                    <p class="mt-2 text-sm text-slate-500">{{ high_risk_junction.location }}</p>
+                    {% else %}
+                    <p class="text-sm font-semibold text-slate-500">No junction has been marked high risk yet.</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Latest Upload</p>
+                    <h3 class="mt-2 text-lg font-black text-slate-900">Most Recent Video</h3>
+                </div>
+                <div id="latestUploadBlock" class="mt-5 rounded-2xl bg-slate-50 p-5">
+                    {% if latest_upload %}
+                    <p class="text-xl font-black text-slate-900">Upload #{{ latest_upload.id }}</p>
+                    <p class="mt-2 text-sm text-slate-500">{{ latest_upload.junction.name|default:"No junction assigned" }}</p>
+                    <p class="mt-3 inline-flex rounded-full bg-slate-900 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white">{{ latest_upload.get_status_display }}</p>
+                    {% else %}
+                    <p class="text-sm font-semibold text-slate-500">No video has been uploaded yet.</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Monitored Junctions</p>
+                        <h3 class="mt-2 text-lg font-black text-slate-900">Current Coverage</h3>
+                    </div>
+                    <a href="{% url 'admin_panel:junctions' %}" class="text-xs font-black uppercase tracking-widest text-indigo-600">Manage</a>
+                </div>
+                <div class="mt-5 space-y-3">
+                    {% for junction in junctions %}
+                    <div class="flex items-center justify-between rounded-2xl border border-slate-100 px-4 py-3">
+                        <div>
+                            <p class="font-black text-slate-900">{{ junction.name }}</p>
+                            <p class="text-xs text-slate-500">{{ junction.location }}</p>
+                        </div>
+                        <span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest {% if junction.risk_level == 'high' %}bg-rose-50 text-rose-600{% elif junction.risk_level == 'medium' %}bg-amber-50 text-amber-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">
+                            {{ junction.get_risk_level_display }}
+                        </span>
+                    </div>
+                    {% empty %}
+                    <p class="rounded-2xl bg-slate-50 p-4 text-sm font-semibold text-slate-500">No junctions have been configured yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <div class="space-y-6">
+            <section class="rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-5">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violation Management</p>
+                        <h3 class="mt-2 text-lg font-black text-slate-900">Recent Violations</h3>
+                    </div>
+                    <a href="{% url 'admin_panel:violations' %}" class="text-xs font-black uppercase tracking-widest text-indigo-600">Open List</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-left">
+                        <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                            <tr>
+                                <th class="px-6 py-4">ID</th>
+                                <th class="px-6 py-4">Vehicle</th>
+                                <th class="px-6 py-4">Type</th>
+                                <th class="px-6 py-4">Junction</th>
+                                <th class="px-6 py-4">Confidence</th>
+                                <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentViolationsBody" class="divide-y divide-slate-100">
+                            {% for violation in recent_violations %}
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-6 py-4 text-sm font-black text-slate-900">#{{ violation.id }}</td>
+                                <td class="px-6 py-4 text-sm font-bold text-slate-700">{{ violation.vehicle.plate_number }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-700">{{ violation.get_violation_type_display }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-500">{{ violation.junction.name|default:"Not assigned" }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-700">{{ violation.confidence_score|floatformat:2 }}</td>
+                                <td class="px-6 py-4 text-sm font-semibold text-slate-700">{{ violation.get_status_display }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-500">{{ violation.timestamp|date:"d M Y H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No violations have been detected yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="grid gap-6 xl:grid-cols-2">
+                <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Reports And Analytics</p>
+                    <h3 class="mt-2 text-lg font-black text-slate-900">30-Day Violation Trend</h3>
+                    <div class="mt-6 h-72">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </section>
+                <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violation Breakdown</p>
+                    <h3 class="mt-2 text-lg font-black text-slate-900">Type Distribution</h3>
+                    <div class="mt-6 h-72">
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+let trendChartInstance = null;
+let typeChartInstance = null;
+
+function renderRecentViolations(items) {
+    const tbody = document.getElementById('recentViolationsBody');
+    if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No violations have been detected yet.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = items.map((item) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 text-sm font-black text-slate-900">#${item.id}</td>
+            <td class="px-6 py-4 text-sm font-bold text-slate-700">${item.vehicle}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${item.type}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${item.junction}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${item.confidence.toFixed(2)}</td>
+            <td class="px-6 py-4 text-sm font-semibold text-slate-700">${item.status}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${item.timestamp}</td>
+        </tr>
+    `).join('');
+}
+
+function renderTypeChart(violationTypes) {
+    if (!window.Chart) {
+        return;
+    }
+    const labels = violationTypes.length ? violationTypes.map((item) => item.label) : ['No data'];
+    const counts = violationTypes.length ? violationTypes.map((item) => item.count) : [1];
+    const colors = violationTypes.length ? ['#0f172a', '#4f46e5', '#e11d48', '#f59e0b', '#10b981', '#6366f1'] : ['#cbd5e1'];
+
+    if (typeChartInstance) {
+        typeChartInstance.data.labels = labels;
+        typeChartInstance.data.datasets[0].data = counts;
+        typeChartInstance.data.datasets[0].backgroundColor = colors;
+        typeChartInstance.update();
+        return;
+    }
+
+    typeChartInstance = new Chart(document.getElementById('typeChart'), {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: counts,
+                backgroundColor: colors,
+                borderWidth: 0
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+}
+
+async function refreshTrendChart() {
+    if (!window.Chart) {
+        return;
+    }
+    let trendLabels = ['No data'];
+    let trendCounts = [0];
+    try {
+        const response = await fetch('{% url "analytics:api_trends" %}', { cache: 'no-store' });
+        const data = await response.json();
+        if (data.trends && data.trends.length) {
+            trendLabels = data.trends.map((item) => item.date);
+            trendCounts = data.trends.map((item) => item.count);
+        }
+    } catch (error) {
+        console.error('Unable to load trend data.', error);
+    }
+
+    if (trendChartInstance) {
+        trendChartInstance.data.labels = trendLabels;
+        trendChartInstance.data.datasets[0].data = trendCounts;
+        trendChartInstance.update();
+        return;
+    }
+
+    trendChartInstance = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: trendLabels,
+            datasets: [{
+                label: 'Violations',
+                data: trendCounts,
+                fill: true,
+                borderColor: '#e11d48',
+                backgroundColor: 'rgba(225, 29, 72, 0.08)',
+                tension: 0.35,
+                borderWidth: 3
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { maxTicksLimit: 7 } },
+                y: { beginAtZero: true, ticks: { precision: 0 } }
+            }
+        }
+    });
+}
+
+async function refreshDashboardMetrics() {
+    try {
+        const response = await fetch('{% url "admin_panel:dashboard_live" %}', { cache: 'no-store' });
+        const data = await response.json();
+
+        document.getElementById('metricVehicles').textContent = data.total_vehicles_detected;
+        document.getElementById('metricTracked').textContent = data.tracked_vehicles;
+        document.getElementById('metricViolations').textContent = data.total_violations;
+        document.getElementById('metricNearMiss').textContent = data.near_miss_count;
+        document.getElementById('metricHighRisk').textContent = data.high_risk_junction_count;
+        document.getElementById('metricProcessed').textContent = data.videos_processed;
+        document.getElementById('metricProcessing').textContent = data.processing_uploads;
+        document.getElementById('metricPending').textContent = data.pending_challans;
+        document.getElementById('metricPaid').textContent = data.paid_challans;
+        document.getElementById('metricBlacklist').textContent = data.blacklisted;
+        document.getElementById('metricVideos').textContent = data.total_videos;
+        document.getElementById('metricRevenue').textContent = data.total_revenue.toFixed(2);
+
+        const liveDot = document.getElementById('liveDot');
+        liveDot.classList.toggle('bg-emerald-500', data.system_live);
+        liveDot.classList.toggle('bg-slate-300', !data.system_live);
+        document.getElementById('liveStatusLabel').textContent = data.live_status_label;
+
+        const highRiskBlock = document.getElementById('highRiskBlock');
+        highRiskBlock.innerHTML = data.high_risk_junction
+            ? `<p class="text-xl font-black text-slate-900">${data.high_risk_junction.name}</p><p class="mt-2 text-sm text-slate-500">${data.high_risk_junction.location}</p>`
+            : '<p class="text-sm font-semibold text-slate-500">No junction has been marked high risk yet.</p>';
+
+        const latestUploadBlock = document.getElementById('latestUploadBlock');
+        latestUploadBlock.innerHTML = data.latest_upload
+            ? `<p class="text-xl font-black text-slate-900">Upload #${data.latest_upload.id}</p><p class="mt-2 text-sm text-slate-500">${data.latest_upload.junction}</p><p class="mt-3 inline-flex rounded-full bg-slate-900 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white">${data.latest_upload.status}</p>`
+            : '<p class="text-sm font-semibold text-slate-500">No video has been uploaded yet.</p>';
+
+        renderRecentViolations(data.recent_violations || []);
+        renderTypeChart(data.violation_types || []);
+    } catch (error) {
+        console.error('Unable to refresh dashboard metrics.', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    renderTypeChart([
+        {% for item in violation_types %}
+        { label: '{{ item.violation_type|escapejs }}', count: {{ item.count }} }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]);
+    await refreshTrendChart();
+    await refreshDashboardMetrics();
+    setInterval(refreshDashboardMetrics, 5000);
+    setInterval(refreshTrendChart, 15000);
+});
+</script>
+{% endblock extra_js %}

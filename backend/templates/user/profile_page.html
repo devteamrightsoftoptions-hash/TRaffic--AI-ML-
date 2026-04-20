@@ -1,0 +1,85 @@
+{% extends "user/base_user.html" %}
+
+{% block dashboard_content %}
+<div class="max-w-4xl mx-auto space-y-8 animate-fade-in-up">
+    <!-- Profile Card -->
+    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm overflow-hidden relative">
+        <div class="flex flex-col md:flex-row gap-8 items-center md:items-start">
+            <div class="relative">
+                <div class="w-32 h-32 rounded-3xl bg-indigo-600 text-white flex items-center justify-center text-4xl font-display font-bold border-4 border-indigo-50 shadow-xl">
+                    {{ user.username|first|upper }}
+                </div>
+                <button class="absolute -bottom-2 -right-2 p-2 bg-white rounded-xl border border-slate-200 shadow-lg text-slate-600 hover:bg-slate-50 transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="flex-grow text-center md:text-left">
+                <div class="flex flex-col md:flex-row justify-between items-center md:items-start gap-4 mb-4">
+                    <div>
+                        <h2 class="text-3xl font-display font-bold text-slate-900">{{ user.get_full_name|default:user.username }}</h2>
+                        <p class="text-slate-500 font-medium">Verified Driver ID: <span class="text-slate-900">DRV-{{ user.id|stringformat:"04d" }}</span></p>
+                    </div>
+                    <button class="px-6 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition">Edit Profile</button>
+                </div>
+                <div class="flex flex-wrap justify-center md:justify-start gap-6">
+                    <div class="flex items-center gap-2 text-sm text-slate-500">
+                        <i data-lucide="mail" class="w-4 h-4"></i> {{ user.email|default:"No email linked" }}
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-slate-500">
+                        <i data-lucide="phone" class="w-4 h-4"></i> {{ profile.phone|default:"+91 XXX-XXX-XXXX" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicle Details -->
+    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm relative overflow-hidden group">
+        <h3 class="text-xl font-display font-bold text-slate-900 mb-6">Linked Vehicle Details</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+            <div class="space-y-6">
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Primary Vehicle Plate</p>
+                    <div class="inline-flex items-center gap-4 px-6 py-4 bg-slate-900 rounded-2xl border border-slate-800 shadow-xl shadow-slate-900/20">
+                        <span class="text-2xl font-display font-bold text-white tracking-widest">{{ profile.vehicle_number }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-6 bg-slate-50 rounded-2xl border border-slate-200/50">
+                <h4 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i> AI Detection Info
+                </h4>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    This vehicle is actively monitored at 24 city junctions. Our YOLO model has achieved 99.2% detection confidence for this plate during varied lighting conditions.
+                </p>
+            </div>
+        </div>
+        <!-- Decorative bg accent -->
+        <i data-lucide="car" class="absolute -right-12 -bottom-12 w-64 h-64 text-slate-50 group-hover:text-indigo-50 transition-colors pointer-events-none"></i>
+    </div>
+
+    <!-- Driving History Summary -->
+    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+        <h3 class="text-xl font-display font-bold text-slate-900 mb-6 font-display">Driving History Summary</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Total Drives</p>
+                <p class="text-2xl font-display font-bold text-slate-900">142</p>
+            </div>
+            <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Violation Count</p>
+                <p class="text-2xl font-display font-bold text-rose-600">{{ violation_count }}</p>
+            </div>
+            <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Kilometers Monitored</p>
+                <p class="text-2xl font-display font-bold text-slate-900">1,240</p>
+            </div>
+            <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Safety Loyalty</p>
+                <p class="text-2xl font-display font-bold text-emerald-600">Level 4</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

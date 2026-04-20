@@ -1,0 +1,16 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+April 07, 2026 - 12:43:12
+Django version 4.2.7, using settings 'traffic_system.settings'
+Starting development server at http://127.0.0.1:8000/
+Quit the server with CTRL-BREAK.
+
+PaddleOCR loaded successfully.
+OCR prewarm error (non-fatal): (Unimplemented) ConvertPirAttribute2RuntimeAttribute not support [pir::ArrayAttribute<pir::DoubleAttribute>]  (at ..\paddle\fluid\framework\new_executor\instruction\onednn\onednn_instruction.cc:118)
+
+YOLO model loaded successfully from C:\Users\ADMIN\Documents\traffic\yolov8m.pt.
+YOLO model loaded successfully from C:\Users\ADMIN\Documents\traffic\yolov8m.pt.
+YOLO model loaded successfully from C:\Users\ADMIN\Documents\traffic\yolov8m.pt.
+YOLO model loaded successfully from C:\Users\ADMIN\Documents\traffic\yolov8m.pt.
+YOLO model loaded successfully from C:\Users\ADMIN\Documents\traffic\yolov8m.pt.

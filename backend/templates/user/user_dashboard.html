@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Interface | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Citizen Safety Dashboard</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Live awareness, linked vehicles, and active safety intelligence</p>
+            </div>
+            <a href="{% url 'public_portal:vehicle_lookup' %}" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                Open Vehicle Lookup
+            </a>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Linked Vehicles</p>
+                        <div class="flex items-end justify-between">
+                            <span class="text-4xl font-display font-bold text-white">{{ personal_metrics.linked_vehicles }}</span>
+                            <i data-lucide="car-front" class="w-5 h-5 text-primary-light"></i>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Tracked Violations</p>
+                        <div class="flex items-end justify-between">
+                            <span class="text-4xl font-display font-bold text-white">{{ personal_metrics.tracked_violations }}</span>
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400"></i>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Pending Fine Value</p>
+                        <div class="flex items-end justify-between">
+                            <span class="text-2xl font-display font-bold text-white">{{ personal_metrics.pending_fines }}</span>
+                            <i data-lucide="wallet" class="w-5 h-5 text-secondary-light"></i>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Active Notifications</p>
+                        <div class="flex items-end justify-between">
+                            <span class="text-4xl font-display font-bold text-white">{{ personal_metrics.notifications }}</span>
+                            <i data-lucide="inbox" class="w-5 h-5 text-amber-400"></i>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">City Violations Today</p>
+                        <div class="flex items-end justify-between">
+                            <span class="text-4xl font-display font-bold text-white">{{ system_metrics.violations_today }}</span>
+                            <i data-lucide="building-2" class="w-5 h-5 text-red-400"></i>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Near-Miss Events Today</p>
+                        <div class="flex items-end justify-between">
+                            <span class="text-4xl font-display font-bold text-white">{{ system_metrics.near_misses_today }}</span>
+                            <i data-lucide="map-pinned" class="w-5 h-5 text-orange-400"></i>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border border-white/5">
+                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Warnings In Last 30 Min</p>
+                        <div class="flex items-end justify-between gap-4">
+                            <div>
+                                <span class="text-4xl font-display font-bold text-white">{{ system_metrics.warnings_last_30m }}</span>
+                                <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-2">
+                                    Latest event: {{ system_metrics.latest_recorded_event_display }}
+                                </p>
+                            </div>
+                            <i data-lucide="users" class="w-5 h-5 text-primary-light"></i>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-7 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="bell" class="w-4 h-4 mr-2 text-primary-light"></i>
+                                Local Intelligence Alerts
+                            </h2>
+                            <a href="{% url 'public_portal:user_safety_alerts' %}" class="text-[10px] uppercase tracking-widest text-slate-400 hover:text-white">View All</a>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for alert in safety_alerts %}
+                            <div class="p-6 hover:bg-white/[0.02] transition-colors flex gap-4">
+                                <div class="flex-shrink-0 mt-1">
+                                    {% if alert.severity == 'HIGH' or alert.severity == 'CRITICAL' %}
+                                    <div class="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
+                                        <i data-lucide="alert-circle" class="w-5 h-5 text-red-500"></i>
+                                    </div>
+                                    {% else %}
+                                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
+                                        <i data-lucide="info" class="w-5 h-5 text-primary-light"></i>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <h3 class="text-sm font-bold text-white tracking-tight">{{ alert.title }}</h3>
+                                        <span class="text-[9px] font-mono text-slate-600 uppercase">{{ alert.timestamp }}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mb-3 leading-relaxed">{{ alert.message }}</p>
+                                    <div class="flex items-center space-x-3">
+                                        <span class="text-[9px] font-bold text-slate-600 uppercase tracking-widest flex items-center">
+                                            <i data-lucide="map-pin" class="w-3 h-3 mr-1"></i> {{ alert.location }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="p-16 text-center opacity-40">
+                                <i data-lucide="shield-check" class="w-12 h-12 mx-auto mb-4"></i>
+                                <p class="text-[10px] uppercase font-bold tracking-widest">No active threats detected</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 mr-2 text-secondary-light"></i>
+                                Recorded Pedestrian Density (Last 24 Hours)
+                            </h2>
+                        </div>
+                        <div class="p-6 h-[260px]">
+                            {% if pedestrian_chart_has_data %}
+                            <canvas id="pedestrianSafetyChart"></canvas>
+                            {% else %}
+                            <div class="h-full flex flex-col items-center justify-center text-center">
+                                <i data-lucide="activity" class="w-10 h-10 text-slate-600 mb-4"></i>
+                                <p class="text-sm text-slate-300">No pedestrian density records found in the last 24 hours.</p>
+                                <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-2">
+                                    Latest recorded density: {{ system_metrics.latest_pedestrian_display }}
+                                </p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-12 xl:col-span-5 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="badge-alert" class="w-4 h-4 mr-2 text-red-400"></i>
+                                Linked Vehicle Violations
+                            </h2>
+                            <a href="{% url 'public_portal:vehicle_lookup' %}" class="text-[10px] uppercase tracking-widest text-slate-400 hover:text-white">Manage</a>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for violation in recent_personal_violations %}
+                            <a href="{{ violation.detail_url }}" class="block p-5 hover:bg-white/[0.02] transition-colors">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p class="text-sm font-bold text-white">{{ violation.type_label }}</p>
+                                        <p class="text-xs text-slate-400 mt-1">{{ violation.location }}</p>
+                                        <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-2">{{ violation.timestamp_display }}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-[10px] uppercase tracking-widest {% if violation.payment_status == 'PAID' %}text-emerald-300{% elif violation.payment_status == 'PENDING' %}text-amber-300{% elif violation.payment_status == 'DISPUTED' %}text-primary-light{% else %}text-slate-400{% endif %}">
+                                            {{ violation.payment_status }}
+                                        </p>
+                                        <p class="text-xs text-white font-semibold mt-2">{{ violation.fine_display }}</p>
+                                    </div>
+                                </div>
+                            </a>
+                            {% empty %}
+                            <div class="p-10 text-center">
+                                <p class="text-sm text-slate-400">No linked vehicle violations found. Link a vehicle to start personal monitoring.</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="inbox" class="w-4 h-4 mr-2 text-amber-400"></i>
+                                Recent Notifications
+                            </h2>
+                            <a href="{% url 'public_portal:notifications' %}" class="text-[10px] uppercase tracking-widest text-slate-400 hover:text-white">View All</a>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for item in notifications_preview %}
+                            <a href="{{ item.link }}" class="block p-5 hover:bg-white/[0.02] transition-colors">
+                                <p class="text-sm font-bold text-white">{{ item.title }}</p>
+                                <p class="text-xs text-slate-400 mt-1">{{ item.message }}</p>
+                                <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-2">{{ item.timestamp|date:"Y-m-d H:i" }}</p>
+                            </a>
+                            {% empty %}
+                            <div class="p-10 text-center">
+                                <p class="text-sm text-slate-400">No notifications yet for this account.</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.font.family = 'Inter, sans-serif';
+
+    const chartElement = document.getElementById('pedestrianSafetyChart');
+    if (chartElement) {
+        const ctx = chartElement.getContext('2d');
+        const chartGradient = ctx.createLinearGradient(0, 0, 0, 220);
+        chartGradient.addColorStop(0, 'rgba(34, 211, 238, 0.28)');
+        chartGradient.addColorStop(1, 'rgba(34, 211, 238, 0.02)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ pedestrian_chart_labels|safe|default:"[]" }},
+                datasets: [{
+                    label: 'Pedestrian Flow',
+                    data: {{ pedestrian_chart_values|safe|default:"[]" }},
+                    borderColor: '#22D3EE',
+                    borderWidth: 3,
+                    tension: 0.35,
+                    fill: true,
+                    backgroundColor: chartGradient,
+                    pointBackgroundColor: '#22D3EE',
+                    pointBorderColor: '#0B0F19',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+                    x: { grid: { display: false }, border: { display: false } }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

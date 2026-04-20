@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Violation Detail | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">{{ violation.get_violation_type_display|default:violation.violation_type }}</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Vehicle {{ violation.vehicle_plate }} | Track {{ violation.track_id }} | {{ violation.timestamp|date:"Y-m-d H:i:s" }}</p>
+            </div>
+            <a href="{{ plate_lookup_url }}" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                Back to Vehicle Lookup
+            </a>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Location</p>
+                    <p class="text-lg font-display font-bold text-white">{{ violation.video_source.name|default:"Unknown Junction" }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Severity</p>
+                    <p class="text-3xl font-display font-bold {% if violation.severity == 'HIGH' or violation.severity == 'CRITICAL' %}text-red-400{% else %}text-amber-300{% endif %}">{{ violation.severity }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Fine Amount</p>
+                    <p class="text-2xl font-display font-bold text-white">{% if violation.fine_amount %}INR {{ violation.fine_amount }}{% else %}Awaiting assessment{% endif %}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Payment Status</p>
+                    <p class="text-3xl font-display font-bold {% if violation.payment_status == 'PAID' %}text-emerald-300{% elif violation.payment_status == 'PENDING' %}text-amber-300{% elif violation.payment_status == 'DISPUTED' %}text-primary-light{% else %}text-slate-300{% endif %}">{{ violation.payment_status }}</p>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-7 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Evidence View</h2>
+                        </div>
+                        <div class="p-6">
+                            {% if violation.evidence_image %}
+                            <img src="{{ violation.evidence_image.url }}" alt="Violation evidence" class="w-full rounded-2xl border border-white/5 object-cover max-h-[540px]">
+                            {% else %}
+                            <div class="rounded-2xl border border-dashed border-white/10 bg-white/5 min-h-[280px] flex flex-col items-center justify-center text-slate-500">
+                                <i data-lucide="image-off" class="w-10 h-10 mb-4"></i>
+                                <p>No evidence image has been stored for this record yet.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Dispute This Violation</h2>
+                        </div>
+                        <div class="p-6">
+                            {% if dispute %}
+                            <div class="rounded-2xl border border-primary/20 bg-primary/10 p-5">
+                                <p class="text-sm font-semibold text-white">Existing dispute: {{ dispute.get_status_display }}</p>
+                                <p class="text-sm text-slate-300 mt-2">{{ dispute.reason }}</p>
+                                {% if dispute.resolution_note %}
+                                <p class="text-xs text-slate-400 mt-3">Authority note: {{ dispute.resolution_note }}</p>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <form action="{% url 'public_portal:raise_violation_dispute' violation.id %}" method="post" enctype="multipart/form-data" class="space-y-4">
+                                {% csrf_token %}
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Reason for dispute</label>
+                                    <textarea name="reason" rows="5" class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-700 focus:outline-none" placeholder="Explain why this violation is incorrect or requires review." required></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Proof Image (optional)</label>
+                                    <input type="file" name="proof" class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm text-slate-300">
+                                </div>
+                                <button type="submit" class="px-5 py-3 rounded-2xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                                    Submit Dispute
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-12 xl:col-span-5 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Fine Payment</h2>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <p class="text-sm text-slate-400 leading-relaxed">Use the local dummy payment flow to mark this fine as paid inside the project. No Razorpay or external gateway is used.</p>
+                            {% if can_pay %}
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Payment Method</label>
+                                    <select id="payment-method" class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none">
+                                        {% for value, label in payment_methods %}
+                                        <option value="{{ value }}">{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button id="pay-now-button" type="button" class="w-full px-5 py-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-widest hover:bg-emerald-500/20 transition-all">
+                                    Complete Dummy Payment
+                                </button>
+                                <p class="text-[11px] text-slate-500">This creates a local payment record and updates the violation status to paid.</p>
+                            </div>
+                            {% else %}
+                            <div class="rounded-2xl border border-white/5 bg-white/5 p-4 text-sm text-slate-300">
+                                {% if violation.payment_status == 'PAID' %}
+                                This violation has already been paid.
+                                {% else %}
+                                Fine amount has not been assessed yet, so payment is not currently available.
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Payment History</h2>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for payment in payments %}
+                            <div class="p-5">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p class="text-sm font-semibold text-white">INR {{ payment.amount }}</p>
+                                        <p class="text-xs text-slate-400 mt-1">{{ payment.gateway_provider }} | {{ payment.method }}</p>
+                                        {% if payment.gateway_payment_id %}
+                                        <p class="text-[10px] text-slate-600 uppercase tracking-widest mt-2">Payment ID {{ payment.gateway_payment_id }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-widest {% if payment.status == 'COMPLETED' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-300{% elif payment.status == 'FAILED' %}bg-red-500/10 border border-red-500/20 text-red-300{% else %}bg-amber-500/10 border border-amber-500/20 text-amber-300{% endif %}">
+                                        {{ payment.status }}
+                                    </span>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="p-6 text-sm text-slate-400">No payment attempts have been recorded for this violation.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if can_pay %}
+<script>
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) {
+            return parts.pop().split(';').shift();
+        }
+        return '';
+    }
+
+    async function postJson(url, payload) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || 'Request failed');
+        }
+        return data;
+    }
+
+    document.getElementById('pay-now-button').addEventListener('click', async () => {
+        const payButton = document.getElementById('pay-now-button');
+        const paymentMethod = document.getElementById('payment-method').value;
+        try {
+            payButton.disabled = true;
+            payButton.textContent = 'Processing Payment';
+            const order = await postJson("{% url 'public_portal:create_violation_payment_order' violation.id %}", {
+                method: paymentMethod
+            });
+            await postJson("{% url 'public_portal:complete_violation_payment' violation.id %}", {
+                payment_record_id: order.payment_record_id,
+                order_id: order.order_id,
+                payment_id: `LOCAL-PAY-${Date.now()}`,
+                method: paymentMethod,
+                signature: ''
+            });
+            window.location.reload();
+        } catch (error) {
+            payButton.disabled = false;
+            payButton.textContent = 'Complete Dummy Payment';
+            alert(error.message);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

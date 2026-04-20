@@ -1,0 +1,377 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Reports{% endblock %}
+{% block header_title %}Reports And Analytics{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Reports And Analytics</h1>
+            <p class="mt-2 max-w-3xl text-sm text-slate-500">
+                Real workflow for this page: recorded video uploads create violations, approved violations create challans,
+                completed payments update revenue, and this report screen refreshes from live database values every 5 seconds.
+            </p>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div class="rounded-[2rem] border border-slate-100 bg-white px-5 py-4 shadow-sm">
+                <label for="reportsWindow" class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Report Window</label>
+                <select id="reportsWindow" class="rounded-2xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    <option value="7" {% if selected_window == '7' %}selected{% endif %}>Last 7 days</option>
+                    <option value="30" {% if selected_window == '30' %}selected{% endif %}>Last 30 days</option>
+                    <option value="90" {% if selected_window == '90' %}selected{% endif %}>Last 90 days</option>
+                    <option value="all" {% if selected_window == 'all' %}selected{% endif %}>All time</option>
+                </select>
+            </div>
+            <div class="rounded-[2rem] border border-slate-100 bg-white px-6 py-4 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">List Refresh</p>
+                <p class="mt-2 text-sm font-black text-slate-900">Updates every 5 seconds</p>
+            </div>
+            <a id="reportExportLink" href="{% url 'admin_panel:reports_export' %}?window={{ selected_window }}" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">
+                <i data-lucide="download" class="h-4 w-4"></i>
+                <span>Export CSV</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="rounded-[2rem] border border-slate-100 bg-white px-6 py-4 shadow-sm">
+        <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Current Period</p>
+        <p id="reportsPeriodLabel" class="mt-2 text-lg font-black text-slate-900">{{ period_label }}</p>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violations</p>
+            <p id="reportSummaryViolations" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_violations }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Challans</p>
+            <p id="reportSummaryChallans" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_challans }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Completed Payments</p>
+            <p id="reportSummaryPayments" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_payments }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Revenue</p>
+            <p class="mt-2 text-3xl font-black text-slate-900">Rs. <span id="reportSummaryRevenue">{{ summary.total_revenue }}</span></p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Processed Videos</p>
+            <p id="reportSummaryVideos" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_videos }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Paid Challans</p>
+            <p id="reportSummaryPaidChallans" class="mt-2 text-3xl font-black text-slate-900">{{ summary.paid_challans }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pending Challans</p>
+            <p id="reportSummaryPendingChallans" class="mt-2 text-3xl font-black text-slate-900">{{ summary.pending_challans }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Near Misses / Blacklisted</p>
+            <p class="mt-2 text-3xl font-black text-slate-900"><span id="reportSummaryNearMisses">{{ summary.near_misses }}</span> / <span id="reportSummaryBlacklisted">{{ summary.blacklisted }}</span></p>
+        </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.6fr,1fr]">
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violation Trends</p>
+                    <h3 class="mt-2 text-lg font-black text-slate-900">Daily Detection Trend</h3>
+                </div>
+                <p id="reportsChartPeriodLabel" class="text-xs font-semibold text-slate-500">{{ chart_period_label }}</p>
+            </div>
+            <div id="reportsTrendBars" class="mt-6 flex min-h-[15rem] items-end gap-2 rounded-[1.5rem] bg-slate-50 p-4">
+                <div class="w-full text-center text-sm font-semibold text-slate-500">Loading live trend data...</div>
+            </div>
+        </section>
+
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violation Distribution</p>
+            <h3 class="mt-2 text-lg font-black text-slate-900">Types In Current Period</h3>
+            <div id="reportsTypeList" class="mt-6 space-y-3">
+                {% for row in violation_types %}
+                <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
+                    <span class="text-sm font-semibold text-slate-700">{{ row.label }}</span>
+                    <span class="rounded-full bg-white px-3 py-1 text-xs font-black uppercase tracking-widest text-slate-700">{{ row.count }}</span>
+                </div>
+                {% empty %}
+                <div class="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm font-semibold text-slate-500">No violation type data is available for this period.</div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+        <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Repeat Offenders</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">Top Vehicles In Current Period</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left">
+                    <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        <tr>
+                            <th class="px-6 py-4">Vehicle</th>
+                            <th class="px-6 py-4">Owner</th>
+                            <th class="px-6 py-4">Violations</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsTopVehiclesBody" class="divide-y divide-slate-100">
+                        {% for row in top_vehicles %}
+                        <tr class="hover:bg-slate-50/80">
+                            <td class="px-6 py-4 font-black text-slate-900">{{ row.plate_number }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ row.owner_name|default:"Not available" }}</td>
+                            <td class="px-6 py-4 text-sm font-black text-slate-900">{{ row.violation_count }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No vehicle data is available for this period.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">High-Risk Areas</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">Junction Risk Summary</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left">
+                    <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        <tr>
+                            <th class="px-6 py-4">Junction</th>
+                            <th class="px-6 py-4">Violations</th>
+                            <th class="px-6 py-4">Uploads</th>
+                            <th class="px-6 py-4">Near Misses</th>
+                            <th class="px-6 py-4">Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsJunctionSummaryBody" class="divide-y divide-slate-100">
+                        {% for row in junction_summary %}
+                        <tr class="hover:bg-slate-50/80">
+                            <td class="px-6 py-4">
+                                <div class="font-black text-slate-900">{{ row.junction.name }}</div>
+                                <div class="text-xs text-slate-500">{{ row.junction.location }}</div>
+                            </td>
+                            <td class="px-6 py-4 text-sm font-black text-slate-900">{{ row.violations }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ row.uploads }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ row.near_misses }}</td>
+                            <td class="px-6 py-4 text-sm font-black text-slate-900">{{ row.risk_level }} ({{ row.risk_score }})</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No junction activity is available for this period.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-5">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Recent Challans</p>
+            <h3 class="mt-2 text-lg font-black text-slate-900">Latest Challan And Payment Activity</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left">
+                <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    <tr>
+                        <th class="px-6 py-4">Challan</th>
+                        <th class="px-6 py-4">Vehicle</th>
+                        <th class="px-6 py-4">Fine</th>
+                        <th class="px-6 py-4">Status</th>
+                        <th class="px-6 py-4">Issued</th>
+                    </tr>
+                </thead>
+                <tbody id="reportsRecentChallansBody" class="divide-y divide-slate-100">
+                    {% for challan in recent_challans %}
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-6 py-4 font-black text-slate-900">{{ challan.challan_number }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ challan.violation.vehicle.plate_number }}</td>
+                        <td class="px-6 py-4 text-sm font-black text-slate-900">Rs. {{ challan.fine_amount }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{% if challan.is_overdue %}Overdue{% else %}{{ challan.get_status_display }}{% endif %}</td>
+                        <td class="px-6 py-4 text-sm text-slate-500">{{ challan.issued_date|date:"d M Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No challan activity is available for this period.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+const reportsWindow = document.getElementById('reportsWindow');
+const reportExportLink = document.getElementById('reportExportLink');
+const exportBaseUrl = '{% url "admin_panel:reports_export" %}';
+
+function updateReportExportLink() {
+    reportExportLink.href = `${exportBaseUrl}?window=${encodeURIComponent(reportsWindow.value)}`;
+}
+
+function buildReportParams() {
+    const params = new URLSearchParams();
+    params.set('window', reportsWindow.value || '30');
+    return params;
+}
+
+function challanStatusBadge(label) {
+    let classes = 'bg-indigo-50 text-indigo-600';
+    if (label === 'Paid') classes = 'bg-emerald-50 text-emerald-600';
+    else if (label === 'Overdue') classes = 'bg-rose-50 text-rose-600';
+    else if (label === 'Disputed') classes = 'bg-amber-50 text-amber-600';
+    else if (label === 'Waived') classes = 'bg-slate-100 text-slate-600';
+    return `<span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${classes}">${label}</span>`;
+}
+
+function renderReportSummary(summary, periodLabel, chartPeriodLabel) {
+    document.getElementById('reportsPeriodLabel').textContent = periodLabel;
+    document.getElementById('reportsChartPeriodLabel').textContent = chartPeriodLabel;
+    document.getElementById('reportSummaryViolations').textContent = summary.total_violations;
+    document.getElementById('reportSummaryChallans').textContent = summary.total_challans;
+    document.getElementById('reportSummaryPayments').textContent = summary.total_payments;
+    document.getElementById('reportSummaryRevenue').textContent = summary.total_revenue.toFixed(2);
+    document.getElementById('reportSummaryVideos').textContent = summary.total_videos;
+    document.getElementById('reportSummaryPaidChallans').textContent = summary.paid_challans;
+    document.getElementById('reportSummaryPendingChallans').textContent = summary.pending_challans;
+    document.getElementById('reportSummaryNearMisses').textContent = summary.near_misses;
+    document.getElementById('reportSummaryBlacklisted').textContent = summary.blacklisted;
+}
+
+function renderTrendBars(points, peak) {
+    const container = document.getElementById('reportsTrendBars');
+    if (!points.length) {
+        container.innerHTML = '<div class="w-full text-center text-sm font-semibold text-slate-500">No violation trend data is available for this period.</div>';
+        return;
+    }
+
+    const safePeak = peak || Math.max(...points.map((point) => point.count), 0);
+    container.innerHTML = points.map((point) => {
+        const percent = safePeak > 0 ? Math.max((point.count / safePeak) * 100, point.count > 0 ? 10 : 4) : 4;
+        return `
+            <div class="flex min-w-0 flex-1 flex-col items-center justify-end gap-3">
+                <div class="w-full rounded-t-2xl bg-gradient-to-t from-slate-900 via-indigo-700 to-cyan-400" style="height: ${percent}%; min-height: 0.75rem;"></div>
+                <div class="text-center">
+                    <div class="text-xs font-black text-slate-900">${point.count}</div>
+                    <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">${point.date}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderViolationTypes(rows) {
+    const container = document.getElementById('reportsTypeList');
+    if (!rows.length) {
+        container.innerHTML = '<div class="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm font-semibold text-slate-500">No violation type data is available for this period.</div>';
+        return;
+    }
+
+    container.innerHTML = rows.map((row) => `
+        <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
+            <span class="text-sm font-semibold text-slate-700">${row.label}</span>
+            <span class="rounded-full bg-white px-3 py-1 text-xs font-black uppercase tracking-widest text-slate-700">${row.count}</span>
+        </div>
+    `).join('');
+}
+
+function renderTopVehicles(rows) {
+    const tbody = document.getElementById('reportsTopVehiclesBody');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No vehicle data is available for this period.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 font-black text-slate-900">${row.plate_number}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.owner_name || 'Not available'}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.violation_count}</td>
+        </tr>
+    `).join('');
+}
+
+function renderJunctionSummary(rows) {
+    const tbody = document.getElementById('reportsJunctionSummaryBody');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No junction activity is available for this period.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4">
+                <div class="font-black text-slate-900">${row.name}</div>
+                <div class="text-xs text-slate-500">${row.location}</div>
+            </td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.violations}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.uploads}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.near_misses}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.risk_level} (${row.risk_score})</td>
+        </tr>
+    `).join('');
+}
+
+function renderRecentChallans(rows) {
+    const tbody = document.getElementById('reportsRecentChallansBody');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No challan activity is available for this period.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 font-black text-slate-900">${row.challan_number}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.vehicle}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">Rs. ${row.fine_amount.toFixed(2)}</td>
+            <td class="px-6 py-4">${challanStatusBadge(row.status_label)}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${row.issued_date}</td>
+        </tr>
+    `).join('');
+}
+
+async function refreshReports(pushState = false) {
+    try {
+        updateReportExportLink();
+        const params = buildReportParams();
+        const response = await fetch(`{% url "admin_panel:reports_live" %}?${params.toString()}`, { cache: 'no-store' });
+        const data = await response.json();
+        renderReportSummary(data.summary, data.period_label, data.chart_period_label);
+        renderTrendBars(data.daily_trends || [], data.trend_peak || 0);
+        renderViolationTypes(data.violation_types || []);
+        renderTopVehicles(data.top_vehicles || []);
+        renderJunctionSummary(data.junction_summary || []);
+        renderRecentChallans(data.recent_challans || []);
+        if (pushState) {
+            window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+        }
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    } catch (error) {
+        console.error('Unable to refresh reports.', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateReportExportLink();
+    refreshReports(false);
+    reportsWindow.addEventListener('change', () => refreshReports(true));
+    setInterval(() => refreshReports(false), 5000);
+});
+</script>
+{% endblock extra_js %}

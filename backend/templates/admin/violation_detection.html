@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Violation Review | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Violation Review & Fine Management</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Authority approval is required before enforcement reaches citizens</p>
+            </div>
+            <a href="{% url 'dashboard:dispute_management' %}" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                Open Disputes
+            </a>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Visible Records</p>
+                    <span class="text-3xl font-display font-bold text-white">{{ summary.total }}</span>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Pending Review</p>
+                    <span class="text-3xl font-display font-bold text-amber-300">{{ summary.pending_review }}</span>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Approved</p>
+                    <span class="text-3xl font-display font-bold text-emerald-300">{{ summary.approved }}</span>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Rejected</p>
+                    <span class="text-3xl font-display font-bold text-red-300">{{ summary.rejected }}</span>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Pending Payments</p>
+                    <span class="text-3xl font-display font-bold text-white">{{ summary.pending_payment }}</span>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Assessed Fine Total</p>
+                    <span class="text-xl font-display font-bold text-white">INR {{ summary.assessed_total }}</span>
+                </div>
+            </section>
+
+            <section class="glass-card p-6 rounded-2xl border border-white/5">
+                <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Search</label>
+                        <input type="text" name="q" value="{{ search_query }}" placeholder="Plate, junction, or type" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-700 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Review Status</label>
+                        <select name="review_status" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                            <option value="">All</option>
+                            <option value="PENDING_REVIEW" {% if review_filter == 'PENDING_REVIEW' %}selected{% endif %}>Pending review</option>
+                            <option value="APPROVED" {% if review_filter == 'APPROVED' %}selected{% endif %}>Approved</option>
+                            <option value="REJECTED" {% if review_filter == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Payment Status</label>
+                        <select name="payment_status" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                            <option value="">All</option>
+                            <option value="UNASSESSED" {% if payment_filter == 'UNASSESSED' %}selected{% endif %}>Unassessed</option>
+                            <option value="PENDING" {% if payment_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+                            <option value="PAID" {% if payment_filter == 'PAID' %}selected{% endif %}>Paid</option>
+                            <option value="DISPUTED" {% if payment_filter == 'DISPUTED' %}selected{% endif %}>Disputed</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button class="w-full px-4 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Apply Filters</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="space-y-6">
+                {% for v in detected_violations %}
+                <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                    <div class="p-6 border-b border-white/5 bg-white/5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-display font-bold text-white tracking-tight">{{ v.type_display }}</h2>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-2">
+                                {{ v.timestamp_str }} • {{ v.location }} • Track {{ v.track_id }}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if v.review_status == 'APPROVED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif v.review_status == 'REJECTED' %}bg-red-500/10 text-red-300 border border-red-500/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">
+                                {{ v.review_status }}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">
+                                {{ v.payment_status }}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">
+                                Severity {{ v.severity }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="space-y-4">
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden min-h-[20rem] flex items-center justify-center">
+                                {% if v.evidence_image %}
+                                <a href="{{ v.evidence_image.url }}" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
+                                    <img src="{{ v.evidence_image.url }}" alt="Evidence" class="w-full h-full object-contain bg-black">
+                                </a>
+                                {% else %}
+                                <div class="text-center opacity-50">
+                                    <i data-lucide="image-off" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
+                                    <p class="text-[10px] uppercase tracking-widest text-slate-500">No saved evidence frame</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% if v.evidence_image %}
+                            <a href="{{ v.evidence_image.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold uppercase tracking-widest text-white hover:bg-white/10 transition-all">
+                                Open Full Evidence
+                            </a>
+                            {% endif %}
+                            <div class="grid grid-cols-2 gap-4 text-xs">
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Vehicle Plate</p>
+                                    <p class="text-white font-mono">{{ v.vehicle_plate }}</p>
+                                </div>
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Detection Confidence</p>
+                                    <p class="text-white">{{ v.detection_confidence|default:"Not recorded" }}</p>
+                                </div>
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Fine Amount</p>
+                                    <p class="text-white">{% if v.fine_amount %}INR {{ v.fine_amount }}{% else %}Not assessed{% endif %}</p>
+                                </div>
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Reviewed At</p>
+                                    <p class="text-white">{{ v.reviewed_at|date:"Y-m-d H:i"|default:"Not reviewed" }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:col-span-2 space-y-4">
+                            <form method="post" action="{% url 'dashboard:review_violation' v.id %}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {% csrf_token %}
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Review Decision</label>
+                                    <select name="decision" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none" required>
+                                        <option value="">Select action</option>
+                                        <option value="APPROVED">Approve</option>
+                                        <option value="REJECTED">Reject</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Fine Amount (INR)</label>
+                                    <input type="number" min="0" step="0.01" name="fine_amount" value="{{ v.fine_amount|default:'' }}" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Authority Note</label>
+                                    <textarea name="review_note" rows="4" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-700 focus:outline-none" placeholder="Explain the approval, rejection, or fine assessment.">{{ v.review_note }}</textarea>
+                                </div>
+                                <div class="md:col-span-2 flex justify-end">
+                                    <button class="px-5 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Submit Review</button>
+                                </div>
+                            </form>
+
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                                <h3 class="text-xs font-bold text-white uppercase tracking-widest mb-4">Enforcement Notes</h3>
+                                <ul class="space-y-2 text-xs text-slate-400">
+                                    <li>Citizen payment and violation visibility should only rely on approved records.</li>
+                                    <li>Rejected records stay in the authority archive for audit traceability.</li>
+                                    <li>Pending review records do not update blacklist counts until approved.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card rounded-2xl border border-white/5 py-20 text-center">
+                    <i data-lucide="shield-check" class="w-12 h-12 mx-auto mb-4 text-slate-700"></i>
+                    <p class="text-sm text-slate-400">No violations matched the current filters.</p>
+                </div>
+                {% endfor %}
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

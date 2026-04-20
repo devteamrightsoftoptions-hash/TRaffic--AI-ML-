@@ -1,0 +1,181 @@
+{% extends 'admin/base_admin.html' %}
+{% block header_title %}Public Evidence Registry{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+
+    <!-- Metrics Row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="relative overflow-hidden bg-white border border-slate-200 rounded-[2.5rem] p-8 group shadow-sm hover:shadow-xl transition-all">
+            <div class="absolute -top-10 -right-10 w-24 h-24 bg-slate-50 rounded-full group-hover:bg-slate-900 group-hover:text-white transition-colors"></div>
+            <div class="relative z-10 space-y-4">
+                <div class="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-600 group-hover:bg-slate-900 group-hover:text-white transition-all">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h4 class="text-3xl font-black text-slate-900 leading-none tracking-tighter">{{ counts.total }}</h4>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Total Reports</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative overflow-hidden bg-white border border-amber-100 rounded-[2.5rem] p-8 group shadow-sm hover:shadow-xl transition-all">
+            <div class="absolute -top-10 -right-10 w-24 h-24 bg-amber-50 rounded-full group-hover:bg-amber-500 transition-colors"></div>
+            <div class="relative z-10 space-y-4">
+                <div class="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-all">
+                    <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h4 class="text-3xl font-black text-slate-900 leading-none tracking-tighter">{{ counts.submitted }}</h4>
+                    <p class="text-[10px] font-black text-amber-500 uppercase tracking-widest mt-2">New Submissions</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative overflow-hidden bg-white border border-emerald-100 rounded-[2.5rem] p-8 group shadow-sm hover:shadow-xl transition-all">
+            <div class="absolute -top-10 -right-10 w-24 h-24 bg-emerald-50 rounded-full group-hover:bg-emerald-500 transition-colors"></div>
+            <div class="relative z-10 space-y-4">
+                <div class="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h4 class="text-3xl font-black text-slate-900 leading-none tracking-tighter">{{ counts.actioned }}</h4>
+                    <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-2">Actioned & Validated</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative overflow-hidden bg-white border border-rose-100 rounded-[2.5rem] p-8 group shadow-sm hover:shadow-xl transition-all">
+            <div class="absolute -top-10 -right-10 w-24 h-24 bg-rose-50 rounded-full group-hover:bg-rose-500 transition-colors"></div>
+            <div class="relative z-10 space-y-4">
+                <div class="w-12 h-12 bg-rose-100 rounded-2xl flex items-center justify-center text-rose-600 group-hover:bg-rose-500 group-hover:text-white transition-all">
+                    <i data-lucide="shield-x" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h4 class="text-3xl font-black text-slate-900 leading-none tracking-tighter">{{ counts.rejected }}</h4>
+                    <p class="text-[10px] font-black text-rose-500 uppercase tracking-widest mt-2">Rejected Reports</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interface Content -->
+    <div class="bg-white border border-slate-200 rounded-[3rem] shadow-xl overflow-hidden min-h-[600px] flex flex-col">
+        
+        <!-- Action Bar -->
+        <div class="px-8 py-6 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6 bg-slate-50/50">
+            <div class="flex items-center gap-2">
+                <div class="h-2 w-10 rounded-full bg-indigo-600"></div>
+                <h2 class="text-lg font-black text-slate-900 uppercase tracking-tighter">Public Evidence Pipeline</h2>
+            </div>
+            
+            <div class="flex items-center gap-2 bg-white p-1.5 border border-slate-200 rounded-2xl shadow-sm">
+                <a href="{% url 'admin_panel:citizen_reports' %}" 
+                   class="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all 
+                   {% if not status_filter %}bg-slate-900 text-white shadow-lg shadow-slate-200{% else %}text-slate-400 hover:text-slate-900 hover:bg-slate-50{% endif %}">
+                    All
+                </a>
+                <a href="?status=submitted" class="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all {% if status_filter == 'submitted' %}bg-amber-500 text-white shadow-lg shadow-amber-100{% else %}text-slate-400 hover:text-amber-500 hover:bg-slate-50{% endif %}">Submitted</a>
+                <a href="?status=under_review" class="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all {% if status_filter == 'under_review' %}bg-indigo-600 text-white shadow-lg shadow-indigo-100{% else %}text-slate-400 hover:text-indigo-600 hover:bg-slate-50{% endif %}">Under Review</a>
+                <a href="?status=actioned" class="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all {% if status_filter == 'actioned' %}bg-emerald-600 text-white shadow-lg shadow-emerald-100{% else %}text-slate-400 hover:text-emerald-600 hover:bg-slate-50{% endif %}">Actioned</a>
+                <a href="?status=rejected" class="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all {% if status_filter == 'rejected' %}bg-rose-600 text-white shadow-lg shadow-rose-100{% else %}text-slate-400 hover:text-rose-600 hover:bg-slate-50{% endif %}">Rejected</a>
+            </div>
+        </div>
+
+        <!-- Table Body -->
+        <div class="flex-1 overflow-x-auto">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] bg-slate-50/30">
+                        <th class="px-8 py-5">Entry ID</th>
+                        <th class="px-8 py-5">Incident Evidence</th>
+                        <th class="px-8 py-5">Contributor</th>
+                        <th class="px-8 py-5">Verified Status</th>
+                        <th class="px-8 py-5">Reward</th>
+                        <th class="px-8 py-5 text-right">Verification</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for report in reports %}
+                    <tr class="group hover:bg-slate-50/50 transition-colors">
+                        <td class="px-8 py-6">
+                            <span class="text-xs font-mono font-black text-slate-400">#INF-{{ report.id }}</span>
+                        </td>
+                        <td class="px-8 py-6">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors shrink-0">
+                                    <i data-lucide="{% if report.proof_file %}camera{% else %}file-warning{% endif %}" class="h-6 w-6"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-black text-slate-900 leading-tight uppercase truncate">{{ report.get_report_type_display }}</p>
+                                    <p class="text-[10px] font-bold text-indigo-600 mt-1 uppercase tracking-widest">{{ report.plate_number|default:"No Plate Data" }}</p>
+                                    <p class="text-[10px] font-medium text-slate-400 mt-0.5 truncate">{{ report.location }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-8 py-6">
+                            <p class="text-xs font-black text-slate-900 uppercase tracking-tight">{{ report.reported_by.username }}</p>
+                            <p class="text-[10px] font-bold text-slate-400 mt-0.5">{{ report.created_at|date:"d M Y, H:i" }}</p>
+                        </td>
+                        <td class="px-8 py-6">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest border
+                                {% if report.status == 'actioned' %}bg-emerald-50 text-emerald-600 border-emerald-100
+                                {% elif report.status == 'under_review' %}bg-indigo-50 text-indigo-600 border-indigo-100
+                                {% elif report.status == 'rejected' %}bg-rose-50 text-rose-600 border-rose-100
+                                {% else %}bg-amber-50 text-amber-600 border-amber-100{% endif %}">
+                                <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                                {{ report.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="px-8 py-6">
+                            {% if report.reward_points %}
+                            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[10px] font-black uppercase tracking-widest border border-amber-100">
+                                <i data-lucide="star" class="h-3 w-3"></i>
+                                +{{ report.reward_points }}
+                            </div>
+                            {% else %}
+                            <span class="text-[10px] font-black text-slate-300 uppercase italic tracking-widest">Pending Val</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-8 py-6 text-right">
+                            <div class="flex items-center justify-end gap-3">
+                                {% if report.proof_file %}
+                                <a href="{{ report.proof_file.url }}" target="_blank" 
+                                   class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-all border border-slate-100" 
+                                   title="Secure View">
+                                    <i data-lucide="external-link" class="h-4 w-4"></i>
+                                </a>
+                                {% endif %}
+                                <a href="{% url 'admin_panel:citizen_report_detail' report.id %}" 
+                                   class="h-10 px-5 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all flex items-center justify-center shadow-lg shadow-slate-200">
+                                    Verify Report
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-8 py-32 text-center">
+                            <div class="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center text-slate-200 mx-auto mb-6">
+                                <i data-lucide="flag-off" class="h-10 w-10"></i>
+                            </div>
+                            <h3 class="text-lg font-black text-slate-900 uppercase tracking-tighter">No Reports to Triage</h3>
+                            <p class="text-xs font-bold text-slate-400 mt-2 uppercase tracking-widest">Reports submitted by citizens for safety rewards will appear here.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer Triage -->
+        <div class="px-8 py-6 border-t border-slate-100 flex items-center justify-between bg-slate-50/30">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest italic">All citizen submissions are encrypted and secured by public safety mandate.</p>
+            <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Active Verification Engine</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

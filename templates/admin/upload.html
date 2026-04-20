@@ -1,0 +1,274 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Upload Video{% endblock %}
+{% block header_title %}Video Processing And Detection{% endblock %}
+
+{% block admin_content %}
+<div class="mx-auto max-w-7xl space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Upload Recorded Video</h1>
+            <p class="mt-2 max-w-3xl text-sm text-slate-500">
+                Actual workflow for this page: select a configured junction, upload a recorded traffic video,
+                start AI/ML processing, then continue to the live processing screen for status updates.
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <a href="{% url 'admin_panel:junctions' %}" class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                <i data-lucide="map-pin" class="h-4 w-4"></i>
+                <span>Manage Junctions</span>
+            </a>
+            <a href="{% url 'admin_panel:dashboard' %}" class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">
+                <i data-lucide="layout-grid" class="h-4 w-4"></i>
+                <span>Back To Dashboard</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Configured Junctions</p>
+            <p id="junctionCount" class="mt-2 text-3xl font-black text-slate-900">{{ upload_stats.junction_count }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Active Queue</p>
+            <p id="activeCount" class="mt-2 text-3xl font-black text-slate-900">{{ upload_stats.active_count }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pending</p>
+            <p id="pendingCount" class="mt-2 text-3xl font-black text-slate-900">{{ upload_stats.pending_count }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Processing</p>
+            <p id="processingCount" class="mt-2 text-3xl font-black text-slate-900">{{ upload_stats.processing_count }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Completed</p>
+            <p id="completedCount" class="mt-2 text-3xl font-black text-slate-900">{{ upload_stats.completed_count }}</p>
+            <p class="mt-2 text-xs font-bold text-slate-500">Failed: <span id="failedCount">{{ upload_stats.failed_count }}</span></p>
+        </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.15fr,0.85fr]">
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <div class="mb-6">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Step 1</p>
+                <h2 class="mt-2 text-xl font-black text-slate-900">Select Junction And Upload Video</h2>
+                <p class="mt-2 text-sm text-slate-500">
+                    A valid junction is required so detections, violations, near-miss incidents, analytics,
+                    and challans stay linked to the correct monitoring point.
+                </p>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                <div>
+                    <label for="junction_id" class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Junction</label>
+                    <select id="junction_id" name="junction_id" required class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                        <option value="">Select junction</option>
+                        {% for junction in junctions %}
+                        <option value="{{ junction.id }}" {% if selected_junction_id == junction.id|stringformat:'s' %}selected{% endif %}>{{ junction.name }} - {{ junction.location }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if not junctions %}
+                    <p class="mt-2 text-sm text-amber-600">No junctions are configured yet. Add one before uploading a video.</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label for="video_file" class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Recorded Video File</label>
+                    <label for="video_file" class="flex cursor-pointer flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-16 text-center transition hover:border-indigo-300 hover:bg-indigo-50/40">
+                        <div class="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-white text-indigo-600 shadow-sm">
+                            <i data-lucide="video" class="h-8 w-8"></i>
+                        </div>
+                        <p class="mt-6 text-lg font-black text-slate-900">Choose a recorded traffic video</p>
+                        <p class="mt-2 text-sm text-slate-500">Allowed file types: MP4, AVI, MOV, MKV</p>
+                        <p id="selectedFileName" class="mt-4 hidden rounded-full bg-emerald-50 px-4 py-2 text-xs font-black uppercase tracking-widest text-emerald-700"></p>
+                        <input id="video_file" name="video_file" type="file" accept=".mp4,.avi,.mov,.mkv,video/mp4,video/avi,video/mov,video/x-msvideo" required class="hidden">
+                    </label>
+                </div>
+
+                <div class="rounded-[1.5rem] bg-slate-50 p-5">
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Step 2</p>
+                    <p class="mt-2 text-sm text-slate-700">
+                        After submit, the system creates a real upload record, sets it to queue/processing state,
+                        and redirects you to the live processing page for that upload.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <button type="submit" {% if not junctions %}disabled{% endif %} class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300">
+                        <i data-lucide="play-circle" class="h-4 w-4"></i>
+                        <span>Start Processing</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="space-y-6">
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Actual Workflow</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">What This Page Does</h3>
+                <div class="mt-5 space-y-4">
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-sm font-black text-slate-900">1. Validate input</p>
+                        <p class="mt-1 text-sm text-slate-500">The backend checks that a junction is selected and the uploaded file is a supported video type.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-sm font-black text-slate-900">2. Create upload record</p>
+                        <p class="mt-1 text-sm text-slate-500">A real `VideoUpload` entry is stored with uploader, junction, file, and status fields.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-sm font-black text-slate-900">3. Start AI/ML processing</p>
+                        <p class="mt-1 text-sm text-slate-500">The backend starts detection and violation analysis, then updates counts and notes while processing runs.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-sm font-black text-slate-900">4. Redirect to live status</p>
+                        <p class="mt-1 text-sm text-slate-500">You are sent to the processing page, where the upload status and counts are polled in real time.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Live Queue Status</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">Upload Activity</h3>
+                <p class="mt-2 text-sm text-slate-500">
+                    This panel refreshes from the backend and shows current upload counts and latest activity without using dummy values.
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-5">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Recent Upload Activity</p>
+            <h3 class="mt-2 text-lg font-black text-slate-900">Latest Video Upload Records</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left">
+                <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    <tr>
+                        <th class="px-6 py-4">Upload</th>
+                        <th class="px-6 py-4">Junction</th>
+                        <th class="px-6 py-4">Uploaded By</th>
+                        <th class="px-6 py-4">Status</th>
+                        <th class="px-6 py-4">Detected Counts</th>
+                        <th class="px-6 py-4">Time</th>
+                        <th class="px-6 py-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="recentUploadsBody" class="divide-y divide-slate-100">
+                    {% for upload in recent_uploads %}
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-6 py-4 font-black text-slate-900">#{{ upload.id }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ upload.junction.name|default:"Not assigned" }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ upload.uploaded_by.username }}</td>
+                        <td class="px-6 py-4">
+                            <span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest {% if upload.status == 'completed' %}bg-emerald-50 text-emerald-600{% elif upload.status == 'failed' %}bg-rose-50 text-rose-600{% elif upload.status == 'processing' %}bg-indigo-50 text-indigo-600{% else %}bg-slate-100 text-slate-600{% endif %}">
+                                {{ upload.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-500">
+                            Vehicles {{ upload.vehicles_detected }}, Violations {{ upload.violations_detected }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-500">{{ upload.upload_date|date:"d M Y H:i" }}</td>
+                        <td class="px-6 py-4">
+                            <a href="{% url 'admin_panel:processing' upload.id %}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                                <i data-lucide="activity" class="h-4 w-4"></i>
+                                <span>Track</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No video uploads have been created yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+const fileInput = document.getElementById('video_file');
+const selectedFileName = document.getElementById('selectedFileName');
+const processingUrlTemplate = '{% url "admin_panel:processing" 999999 %}';
+
+function statusBadge(status, label) {
+    let classes = 'bg-slate-100 text-slate-600';
+    if (status === 'completed') classes = 'bg-emerald-50 text-emerald-600';
+    else if (status === 'failed') classes = 'bg-rose-50 text-rose-600';
+    else if (status === 'processing') classes = 'bg-indigo-50 text-indigo-600';
+    return `<span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${classes}">${label}</span>`;
+}
+
+function processingUrlFor(uploadId) {
+    return processingUrlTemplate.replace('999999', uploadId);
+}
+
+function renderRecentUploads(items) {
+    const tbody = document.getElementById('recentUploadsBody');
+    if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No video uploads have been created yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = items.map((item) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 font-black text-slate-900">#${item.id}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${item.junction}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${item.uploaded_by}</td>
+            <td class="px-6 py-4">${statusBadge(item.status, item.status_label)}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">Vehicles ${item.vehicles_detected}, Violations ${item.violations_detected}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${item.uploaded_at}</td>
+            <td class="px-6 py-4">
+                <a href="${processingUrlFor(item.id)}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                    <i data-lucide="activity" class="h-4 w-4"></i>
+                    <span>Track</span>
+                </a>
+            </td>
+        </tr>
+    `).join('');
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+}
+
+async function refreshUploadActivity() {
+    try {
+        const response = await fetch('{% url "admin_panel:upload_live" %}', { cache: 'no-store' });
+        const data = await response.json();
+        document.getElementById('junctionCount').textContent = data.stats.junction_count;
+        document.getElementById('activeCount').textContent = data.stats.active_count;
+        document.getElementById('pendingCount').textContent = data.stats.pending_count;
+        document.getElementById('processingCount').textContent = data.stats.processing_count;
+        document.getElementById('completedCount').textContent = data.stats.completed_count;
+        document.getElementById('failedCount').textContent = data.stats.failed_count;
+        renderRecentUploads(data.recent_uploads || []);
+    } catch (error) {
+        console.error('Unable to refresh upload activity.', error);
+    }
+}
+
+if (fileInput) {
+    fileInput.addEventListener('change', () => {
+        if (!fileInput.files.length) {
+            selectedFileName.classList.add('hidden');
+            selectedFileName.textContent = '';
+            return;
+        }
+        selectedFileName.textContent = fileInput.files[0].name;
+        selectedFileName.classList.remove('hidden');
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    refreshUploadActivity();
+    setInterval(refreshUploadActivity, 5000);
+});
+</script>
+{% endblock extra_js %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Dispute Management | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Dispute Management</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Review citizen explanations and evidence before keeping or cancelling enforcement</p>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Pending</p><span class="text-3xl font-display font-bold text-white">{{ summary.pending }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Under Review</p><span class="text-3xl font-display font-bold text-white">{{ summary.under_review }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Approved</p><span class="text-3xl font-display font-bold text-white">{{ summary.approved }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Rejected</p><span class="text-3xl font-display font-bold text-white">{{ summary.rejected }}</span></div>
+            </section>
+
+            <section class="glass-card p-6 rounded-2xl border border-white/5">
+                <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="md:col-span-3">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Status Filter</label>
+                        <select name="status" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                            <option value="">All statuses</option>
+                            <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+                            <option value="UNDER_REVIEW" {% if status_filter == 'UNDER_REVIEW' %}selected{% endif %}>Under review</option>
+                            <option value="APPROVED" {% if status_filter == 'APPROVED' %}selected{% endif %}>Approved</option>
+                            <option value="REJECTED" {% if status_filter == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button class="w-full px-4 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Filter</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="space-y-6">
+                {% for dispute in disputes %}
+                <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                    <div class="p-6 border-b border-white/5 bg-white/5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-display font-bold text-white tracking-tight">Dispute #{{ dispute.id }}</h2>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-2">
+                                User {{ dispute.user.username }} • Violation #{{ dispute.violation_id }} • {{ dispute.location }}
+                            </p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if dispute.status == 'APPROVED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif dispute.status == 'REJECTED' %}bg-red-500/10 text-red-300 border border-red-500/20{% elif dispute.status == 'UNDER_REVIEW' %}bg-primary/10 text-primary-light border border-primary/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">
+                            {{ dispute.status }}
+                        </span>
+                    </div>
+
+                    <div class="p-6 grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="space-y-4">
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                                <h3 class="text-xs font-bold text-white uppercase tracking-widest mb-4">Violation Context</h3>
+                                <div class="space-y-3 text-sm">
+                                    <div class="flex items-center justify-between"><span class="text-slate-400">Type</span><span class="text-white">{{ dispute.violation.get_violation_type_display|default:dispute.violation.violation_type }}</span></div>
+                                    <div class="flex items-center justify-between"><span class="text-slate-400">Plate</span><span class="text-white font-mono">{{ dispute.violation.vehicle_plate }}</span></div>
+                                    <div class="flex items-center justify-between"><span class="text-slate-400">Fine</span><span class="text-white">{% if dispute.violation.fine_amount %}INR {{ dispute.violation.fine_amount }}{% else %}Not assessed{% endif %}</span></div>
+                                </div>
+                            </div>
+                            {% if dispute.proof %}
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
+                                <img src="{{ dispute.proof.url }}" alt="Proof" class="w-full h-56 object-cover">
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="xl:col-span-2 space-y-4">
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                                <h3 class="text-xs font-bold text-white uppercase tracking-widest mb-4">Citizen Explanation</h3>
+                                <p class="text-sm text-slate-300 leading-relaxed">{{ dispute.reason }}</p>
+                            </div>
+
+                            <form method="post" action="{% url 'dashboard:resolve_dispute' dispute.id %}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {% csrf_token %}
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Decision</label>
+                                    <select name="decision" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none" required>
+                                        <option value="">Select status</option>
+                                        <option value="UNDER_REVIEW">Under review</option>
+                                        <option value="APPROVED">Approve dispute</option>
+                                        <option value="REJECTED">Reject dispute</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Resolution Note</label>
+                                    <textarea name="resolution_note" rows="4" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-700 focus:outline-none" placeholder="Record the authority decision and any follow-up steps.">{{ dispute.resolution_note }}</textarea>
+                                </div>
+                                <div class="md:col-span-2 flex justify-end">
+                                    <button class="px-5 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Update Dispute</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card rounded-2xl border border-white/5 py-20 text-center text-slate-500">No disputes matched the current filter.</div>
+                {% endfor %}
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

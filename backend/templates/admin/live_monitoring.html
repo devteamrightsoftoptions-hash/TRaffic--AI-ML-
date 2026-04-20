@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Live Monitoring | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-5 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-xl font-display font-bold text-white tracking-tight uppercase">Live Monitoring</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">
+                    Active feeds: {{ active_feed_count }} | Offline feeds: {{ offline_feed_count }} | Last activity: {{ latest_activity_display }}
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-widest">
+                <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300">
+                    Vehicles: <span id="vehicle-count">{{ current_vehicle_count|default:0 }}</span>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300">
+                    Pedestrians: <span id="ped-count">{{ current_pedestrian_count|default:0 }}</span>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300">
+                    Active violations: <span id="active-violations">{{ active_violation_count|default:0 }}</span>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300">
+                    Detections/sec: <span id="dps">{{ detections_per_sec|default:0 }}</span>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 {% if main_signal_state == 'RED' %}text-red-400{% elif main_signal_state == 'GREEN' %}text-emerald-300{% else %}text-amber-300{% endif %}">
+                    Signal: <span id="signal-state">{{ main_signal_state|default:"UNKNOWN" }}</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Current Vehicle Count</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ current_vehicle_count|default:0 }}</span>
+                        <i data-lucide="car-front" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Current Pedestrian Count</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ current_pedestrian_count|default:0 }}</span>
+                        <i data-lucide="users" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Active Violations</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ active_violation_count|default:0 }}</span>
+                        <i data-lucide="triangle-alert" class="w-5 h-5 text-red-400"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Detection Throughput</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ detections_per_sec|default:0 }}</span>
+                        <i data-lucide="zap" class="w-5 h-5 text-secondary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Signal State</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold {% if main_signal_state == 'RED' %}text-red-400{% elif main_signal_state == 'GREEN' %}text-emerald-300{% else %}text-amber-300{% endif %}">{{ main_signal_state|default:"UNKNOWN" }}</span>
+                        <i data-lucide="traffic-light" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Speeding Events (24h)</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-4xl font-display font-bold text-white">{{ speeding_events_24h|default:0 }}</span>
+                        <i data-lucide="gauge" class="w-5 h-5 text-red-400"></i>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-8 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="monitor-play" class="w-4 h-4 mr-2 text-primary-light"></i>
+                                Junction Video Feeds
+                            </h2>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {% for row in previewable_feed_rows|slice:":4" %}
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
+                                <div class="px-4 py-3 border-b border-white/5 flex items-center justify-between">
+                                    <div>
+                                        <p class="text-sm font-semibold text-white">{{ row.feed.name }}</p>
+                                        <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-1">{{ row.feed.camera_id }}</p>
+                                    </div>
+                                    <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest {% if row.status == 'ACTIVE' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% else %}bg-red-500/10 text-red-300 border border-red-500/20{% endif %}">
+                                        {{ row.status }}
+                                    </span>
+                                </div>
+                                {% if row.file_exists %}
+                                <div class="relative">
+                                    <video controls preload="metadata" class="w-full h-56 bg-black">
+                                        <source src="{% url 'dashboard:feed_video' row.feed.id %}">
+                                        Your browser does not support video playback.
+                                    </video>
+                                    <div class="absolute top-3 left-3 right-3 grid grid-cols-2 gap-2 pointer-events-none">
+                                        <div class="rounded-lg bg-black/65 backdrop-blur px-3 py-2 text-[10px] uppercase tracking-widest text-white">
+                                            Vehicles <span class="text-primary-light">{{ row.vehicle_count }}</span>
+                                        </div>
+                                        <div class="rounded-lg bg-black/65 backdrop-blur px-3 py-2 text-[10px] uppercase tracking-widest text-white">
+                                            Pedestrians <span class="text-primary-light">{{ row.pedestrian_count }}</span>
+                                        </div>
+                                        <div class="rounded-lg bg-black/65 backdrop-blur px-3 py-2 text-[10px] uppercase tracking-widest text-white">
+                                            Active violations <span class="text-red-300">{{ row.active_violations }}</span>
+                                        </div>
+                                        <div class="rounded-lg bg-black/65 backdrop-blur px-3 py-2 text-[10px] uppercase tracking-widest {% if row.signal_state == 'RED' %}text-red-300{% elif row.signal_state == 'GREEN' %}text-emerald-300{% else %}text-amber-300{% endif %}">
+                                            Signal {{ row.signal_state }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="h-56 flex items-center justify-center text-center text-slate-500">
+                                    Feed file is missing on disk.
+                                </div>
+                                {% endif %}
+                                <div class="px-4 py-3 text-[10px] uppercase tracking-widest text-slate-500">
+                                    Snap {{ row.snapshot_display }} | Violations {{ row.violation_count }} | Warnings {{ row.warning_count }} | Near-misses {{ row.near_miss_count }}
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="md:col-span-2 h-48 flex items-center justify-center text-slate-500">No operational feed previews are available.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="camera" class="w-4 h-4 mr-2 text-primary-light"></i>
+                                Feed Monitoring Table
+                            </h2>
+                            <a href="{% url 'dashboard:data_management' %}" class="text-[10px] uppercase tracking-widest text-slate-400 hover:text-white">Manage Feed Data</a>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-white/5 border-b border-white/10">
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Feed</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Camera ID</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Vehicle Count</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Pedestrian Count</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Active Violations</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Avg Confidence</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Last Activity</th>
+                                        <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    {% for row in feed_rows %}
+                                    <tr class="hover:bg-white/[0.02] transition-colors">
+                                        <td class="px-6 py-4 text-white font-semibold">{{ row.feed.name }}</td>
+                                        <td class="px-6 py-4 text-slate-400 font-mono">{{ row.feed.camera_id }}</td>
+                                        <td class="px-6 py-4 text-slate-300">{{ row.vehicle_count }}</td>
+                                        <td class="px-6 py-4 text-slate-300">{{ row.pedestrian_count }}</td>
+                                        <td class="px-6 py-4 text-slate-300">{{ row.active_violations }}</td>
+                                        <td class="px-6 py-4 text-slate-300">{{ row.avg_confidence|default:"Not recorded" }}</td>
+                                        <td class="px-6 py-4 text-slate-400">{{ row.last_activity_display }}</td>
+                                        <td class="px-6 py-4">
+                                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if row.status == 'ACTIVE' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% else %}bg-red-500/10 text-red-300 border border-red-500/20{% endif %}">
+                                                {{ row.status }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="8" class="px-6 py-16 text-center text-slate-500">No video feeds are registered yet.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 mr-2 text-secondary-light"></i>
+                                Feed Comparison
+                            </h2>
+                        </div>
+                        <div class="p-6 h-[360px]">
+                            <canvas id="liveDensityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-12 xl:col-span-4">
+                    <div class="glass-card rounded-2xl border border-white/5 h-full flex flex-col overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="list" class="w-4 h-4 mr-2 text-red-400"></i>
+                                Latest Violation Events
+                            </h2>
+                            <a href="{% url 'dashboard:violation_detection' %}" class="text-[10px] uppercase tracking-widest text-slate-400 hover:text-white">Review</a>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-3 space-y-3" id="event-stream">
+                            {% for v in stream_violations %}
+                            <div class="p-4 rounded-xl bg-white/[0.03] border border-white/5">
+                                <div class="flex justify-between items-start mb-3">
+                                    <span class="px-2 py-1 rounded bg-red-500/10 border border-red-500/20 text-red-300 text-[9px] font-bold uppercase tracking-widest">
+                                        {{ v.type_short }}
+                                    </span>
+                                    <span class="text-[9px] font-mono text-slate-600">{{ v.timestamp_str }}</span>
+                                </div>
+                                <p class="text-xs text-white leading-relaxed">{{ v.vehicle_plate }} at {{ v.location }}</p>
+                                <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-3">Track {{ v.track_id }}</p>
+                            </div>
+                            {% empty %}
+                            <div class="h-64 flex flex-col items-center justify-center opacity-40">
+                                <i data-lucide="radio" class="w-8 h-8 mb-2"></i>
+                                <p class="text-[10px] uppercase font-bold tracking-widest">Waiting for violation events</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const liveCtx = document.getElementById('liveDensityChart').getContext('2d');
+    new Chart(liveCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ density_labels|safe|default:"[]" }},
+            datasets: [{
+                label: 'Live Vehicles',
+                data: {{ density_vehicles|safe|default:"[]" }},
+                backgroundColor: 'rgba(96, 165, 250, 0.35)',
+                borderColor: '#60A5FA',
+                borderWidth: 1,
+                borderRadius: 4
+            }, {
+                label: 'Pedestrian Load',
+                data: {{ density_pedestrians|safe|default:"[]" }},
+                backgroundColor: 'rgba(79, 70, 229, 0.4)',
+                borderColor: '#818CF8',
+                borderWidth: 1,
+                borderRadius: 4
+            }, {
+                label: 'Active Violations',
+                data: {{ density_violations|safe|default:"[]" }},
+                backgroundColor: 'rgba(239, 68, 68, 0.4)',
+                borderColor: '#EF4444',
+                borderWidth: 1,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: '#94A3B8' }
+                }
+            },
+            scales: {
+                x: { ticks: { color: '#475569' }, grid: { color: 'rgba(255,255,255,0.03)' }, border: { display: false } },
+                y: { ticks: { color: '#94A3B8' }, grid: { display: false }, border: { display: false } }
+            }
+        }
+    });
+</script>
+
+<script>
+    const junctionRows = {{ junctions_json|safe|default:"[]" }};
+    
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const earthRadiusKm = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return earthRadiusKm * c;
+    }
+
+    async function fetchPlaceName(lat, lon) {
+        try {
+            await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, {
+                headers: { 'Accept-Language': 'en' }
+            });
+        } catch (error) {
+            console.error('Location ping error:', error);
+        }
+    }
+
+    function startTracking() {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.watchPosition(
+            (pos) => {
+                const { latitude, longitude } = pos.coords;
+                fetchPlaceName(latitude, longitude);
+                console.log(`Authority Position Locked: ${latitude}, ${longitude}`);
+            },
+            (err) => {
+                console.warn('Authority location access restricted.');
+            }
+        );
+    }
+
+    document.addEventListener('DOMContentLoaded', startTracking);
+</script>
+{% endblock %}

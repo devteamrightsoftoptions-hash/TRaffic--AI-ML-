@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}My Reports | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">My Citizen Reports</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Track the status of the reports you submitted to traffic authorities</p>
+            </div>
+            <a href="{% url 'public_portal:report_incident' %}" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                New Report
+            </a>
+        </header>
+
+        <div class="p-8">
+            {% include 'user/messages.html' %}
+
+            <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10 text-slate-500">
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest">ID</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Type</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Location</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Timestamp</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Status</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for report in my_reports %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-6 py-4 text-white font-semibold">#{{ report.id }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ report.get_report_type_display }}</td>
+                                <td class="px-6 py-4 text-slate-400">{{ report.location }}</td>
+                                <td class="px-6 py-4 text-slate-400">{{ report.timestamp|date:"Y-m-d H:i" }}</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-widest {% if report.status == 'RESOLVED' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-300{% elif report.status == 'PENDING' %}bg-amber-500/10 border border-amber-500/20 text-amber-300{% else %}bg-primary/10 border border-primary/20 text-primary-light{% endif %}">
+                                        {{ report.status }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <a href="{% url 'public_portal:report_detail' report.id %}" class="text-primary-light hover:text-white text-xs uppercase tracking-widest">Open</a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-10 text-center text-slate-400">
+                                    You have not submitted any reports yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

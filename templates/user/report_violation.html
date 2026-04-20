@@ -1,0 +1,209 @@
+{% extends 'user/base_user.html' %}
+{% load static %}
+
+{% block title %}Report Violation | SmartTraffic{% endblock %}
+{% block header_title %}Public Safety Reporting{% endblock %}
+
+{% block extra_css %}
+<style>
+    .reward-shine {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        box-shadow: 0 10px 20px -5px rgba(217, 119, 6, 0.3);
+    }
+    .proof-dropzone {
+        background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='%23CBD5E1' stroke-width='2' stroke-dasharray='8%2c 12' stroke-linecap='square'/%3e%3c/svg%3e");
+    }
+    .proof-dropzone:hover {
+        background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='%234F46E5' stroke-width='2' stroke-dasharray='8%2c 12' stroke-linecap='square'/%3e%3c/svg%3e");
+    }
+</style>
+{% endblock %}
+
+{% block user_content %}
+<div class="space-y-10">
+    
+    <!-- Hero Section / Points Summary -->
+    <section class="relative overflow-hidden rounded-[3rem] bg-slate-900 px-8 py-10 text-white shadow-2xl">
+        <div class="absolute right-0 top-0 h-64 w-64 translate-x-1/4 -translate-y-1/4 rounded-full bg-indigo-500/10 blur-3xl"></div>
+        <div class="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+            <div class="max-w-xl">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="h-2 w-10 rounded-full bg-rose-500"></div>
+                    <span class="text-[10px] font-black uppercase tracking-[0.4em] text-rose-400">Contributor Program</span>
+                </div>
+                <h1 class="text-4xl font-black italic tracking-tighter">SAFETY <span class="text-indigo-400">AMBASSADOR</span></h1>
+                <p class="mt-4 text-slate-400 font-medium leading-relaxed">Submit verified evidence of traffic violations to earn <span class="text-amber-400 font-black">Safety Rewards</span>. Your reports help keep our junctions secure and transparent.</p>
+            </div>
+            
+            <div class="reward-shine flex items-center gap-6 rounded-[2.5rem] p-4 pr-10 border border-white/20">
+                <div class="flex h-16 w-16 items-center justify-center rounded-3xl bg-white/20 backdrop-blur-md text-white shadow-xl">
+                    <i data-lucide="trophy" class="h-8 w-8"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-amber-200">Balance Earned</p>
+                    <div class="flex items-end gap-2">
+                        <span class="text-4xl font-black tracking-tighter">{{ profile.reward_points }}</span>
+                        <span class="mb-1 text-xs font-black uppercase tracking-widest text-white/70">PTS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid gap-10 xl:grid-cols-[1.1fr,0.9fr]">
+        
+        <!-- Submission Form Column -->
+        <section class="space-y-8">
+            <div class="rounded-[2.5rem] border border-slate-200 bg-white p-8 shadow-sm">
+                <div class="mb-10 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900 uppercase tracking-tight">Incident Evidence</h2>
+                        <p class="text-xs text-slate-400 font-bold mt-1 uppercase tracking-widest">Complete the formal report below</p>
+                    </div>
+                    <div class="h-10 w-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400">
+                        <i data-lucide="file-plus-2" class="h-5 w-5"></i>
+                    </div>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" class="space-y-8">
+                    {% csrf_token %}
+
+                    <!-- Form Grid -->
+                    <div class="grid gap-6 md:grid-cols-2">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2 px-1">
+                                <i data-lucide="list" class="h-3 w-3"></i> Violation Type
+                            </label>
+                            {{ form.report_type }}
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2 px-1">
+                                <i data-lucide="hash" class="h-3 w-3"></i> Vehicle Plate
+                            </label>
+                            {{ form.plate_number }}
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2 px-1">
+                                <i data-lucide="map-pin" class="h-3 w-3"></i> Primary Location
+                            </label>
+                            {{ form.location }}
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2 px-1">
+                                <i data-lucide="clock" class="h-3 w-3"></i> Event Timestamp
+                            </label>
+                            {{ form.incident_time }}
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2 px-1">
+                            <i data-lucide="text-quote" class="h-3 w-3"></i> Factual Narrative
+                        </label>
+                        {{ form.description }}
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2 px-1">
+                            <i data-lucide="image" class="h-3 w-3"></i> Digital Proof (Photo/Video)
+                        </label>
+                        <div class="proof-dropzone rounded-3xl p-10 flex flex-col items-center justify-center text-center transition-all bg-slate-50 relative group">
+                            <i data-lucide="upload-cloud" class="h-10 w-10 text-slate-300 group-hover:text-indigo-500 transition-colors mb-4"></i>
+                            <p class="text-sm font-bold text-slate-500 mb-1">Select evidence files</p>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Max size 20MB · MP4, JPG, PNG, PDF</p>
+                            <div class="mt-6 opacity-0 absolute inset-0 cursor-pointer">
+                                {{ form.proof_file }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="shield-check" class="h-4 w-4"></i>
+                            </div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Authentic submissions only.<br/>False reporting leads to penalties.</p>
+                        </div>
+                        <button type="submit" class="h-14 px-10 rounded-2xl bg-indigo-600 text-white text-[11px] font-black uppercase tracking-[0.2em] hover:bg-slate-900 transition-all shadow-xl shadow-indigo-100 flex items-center justify-center gap-3 active:scale-95 group">
+                            <span>Settle Report</span>
+                            <i data-lucide="send" class="h-4 w-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- History Column -->
+        <section class="space-y-6">
+            <div class="rounded-[2.5rem] bg-indigo-50 p-6 flex items-start gap-4 border border-indigo-100">
+                <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-indigo-600 shadow-sm shrink-0">
+                    <i data-lucide="info" class="h-6 w-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs font-black text-indigo-700 uppercase tracking-widest">Report Evaluation</h3>
+                    <p class="text-[10px] text-indigo-500 mt-1 font-bold leading-relaxed uppercase tracking-tight">Our team reviews all reports within 48 hours. If verified, a citation is issued to the offender and your reward is credited instantly.</p>
+                </div>
+            </div>
+
+            <div class="rounded-[2.5rem] border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div class="px-8 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Recent Activity</h3>
+                        <p class="text-xs text-slate-400 font-bold mt-0.5 tracking-tight uppercase">History of your contributions</p>
+                    </div>
+                    <span class="px-3 py-1 bg-white rounded-full border border-slate-200 text-[10px] font-black text-slate-500">Live Status</span>
+                </div>
+
+                <div class="divide-y divide-slate-50">
+                    {% for report in reports %}
+                    <article class="p-6 hover:bg-slate-50/50 transition-colors group">
+                        <div class="flex items-start justify-between gap-4 mb-3">
+                            <div>
+                                <div class="flex items-center gap-3 mb-1">
+                                    <span class="text-xs font-black text-slate-900 uppercase italic tracking-tight">{{ report.get_report_type_display }}</span>
+                                    <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                                    <span class="text-[10px] font-mono font-black text-indigo-600 tracking-widest">{{ report.plate_number|default:"UNIDENTIFIED" }}</span>
+                                </div>
+                                <p class="text-xs font-bold text-slate-500">{{ report.location }}</p>
+                            </div>
+                            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest border
+                                {% if report.status == 'actioned' %}bg-emerald-50 text-emerald-600 border-emerald-100
+                                {% elif report.status == 'under_review' %}bg-amber-50 text-amber-600 border-amber-100
+                                {% elif report.status == 'rejected' %}bg-rose-50 text-rose-600 border-rose-100
+                                {% else %}bg-slate-50 text-slate-500 border-slate-200{% endif %}">
+                                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                {{ report.get_status_display }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 mt-4">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.1em]">{{ report.incident_time|date:"d M, H:i" }}</span>
+                            {% if report.reward_points %}
+                            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-100 text-amber-700 text-[9px] font-black uppercase tracking-widest">
+                                <i data-lucide="star" class="h-3 w-3"></i>
+                                +{{ report.reward_points }} PTS
+                            </div>
+                            {% endif %}
+                            {% if report.proof_file %}
+                            <a href="{{ report.proof_file.url }}" target="_blank" class="text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 flex items-center gap-1">
+                                <i data-lucide="eye" class="h-3 w-3"></i> Proof Attachment
+                            </a>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="px-8 py-20 text-center">
+                        <div class="w-16 h-16 rounded-[1.5rem] bg-slate-50 flex items-center justify-center text-slate-300 mx-auto mb-4">
+                            <i data-lucide="history" class="h-8 w-8"></i>
+                        </div>
+                        <p class="text-sm font-black text-slate-900 uppercase tracking-widest">Archive Empty</p>
+                        <p class="text-xs font-medium text-slate-500 mt-2">You haven't submitted any reports yet.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock user_content %}

@@ -1,0 +1,74 @@
+{% extends "user/base_user.html" %}
+
+{% block dashboard_content %}
+<div class="max-w-4xl mx-auto space-y-8 animate-fade-in-up">
+    <!-- Risk Status Card -->
+    <div class="stat-card border-l-8 border-l-{{ color }}-500">
+        <div class="flex items-start gap-8">
+            <div class="w-16 h-16 rounded-2xl bg-{{ color }}-100 text-{{ color }}-600 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="shield-alert" class="w-10 h-10"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Current Warning Level</p>
+                <h2 class="text-3xl font-display font-bold text-{{ color }}-600 mb-2">{{ status }}</h2>
+                <p class="text-slate-600 leading-relaxed">{{ message }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Violation Metrics -->
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+            <h3 class="text-xl font-display font-bold text-slate-900 mb-6">Violation Indicators</h3>
+            <div class="space-y-6">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-medium text-slate-600">Total Violations Recorded</span>
+                    <span class="text-lg font-bold text-slate-900">{{ violation_count }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-medium text-slate-600">Repeat Violation Indicator</span>
+                    <span class="text-sm font-bold {% if violation_count > 3 %}text-rose-600{% else %}text-emerald-600{% endif %}">{% if violation_count > 3 %}Multiple Repetitions Detected{% else %}No Pattern Detected{% endif %}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-medium text-slate-600">Next Review Cycle</span>
+                    <span class="text-sm font-bold text-slate-900">30 Mar, 2026</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advisory Status -->
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+            <h3 class="text-xl font-display font-bold text-slate-900 mb-6">System Advisory</h3>
+            <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 flex gap-4">
+                <i data-lucide="info" class="w-5 h-5 text-indigo-500 flex-shrink-0"></i>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    Automatic observation is triggered after 5 violations. Maintain a safe distance of at least 3 meters from pedestrians at zebra crossings to improve your status.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Blacklist Policy Information -->
+    <div class="bg-slate-900 rounded-3xl p-8 text-white relative overflow-hidden">
+        <div class="relative z-10">
+            <h3 class="text-xl font-display font-bold mb-4">Traffic Regulation & Blacklist Policy</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+                <div>
+                    <h4 class="font-bold text-amber-400 mb-2">Level 1: Normal</h4>
+                    <p class="text-slate-400">Regular driving status with minimal violations (0-4). No restrictions.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-rose-400 mb-2">Level 2: High Risk</h4>
+                    <p class="text-slate-400">Triggered after 10+ violations. Vehicle is flagged on all city-wide AI cameras.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-red-500 mb-2">Level 3: Blacklisted</h4>
+                    <p class="text-slate-200 bg-red-900/40 p-3 rounded-xl border border-red-500/30">Total loss of safety score. Access to high-priority traffic zones may be restricted.</p>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative accent -->
+        <div class="absolute -right-8 -bottom-8 w-48 h-48 bg-rose-500/10 rounded-full blur-3xl"></div>
+    </div>
+</div>
+{% endblock %}

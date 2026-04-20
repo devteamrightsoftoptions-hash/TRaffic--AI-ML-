@@ -1,0 +1,9 @@
+{% if messages %}
+<div class="space-y-3 mb-6">
+    {% for message in messages %}
+    <div class="rounded-2xl border px-4 py-3 text-sm font-medium {% if 'success' in message.tags %}bg-emerald-500/10 border-emerald-500/20 text-emerald-300{% elif 'error' in message.tags %}bg-red-500/10 border-red-500/20 text-red-300{% elif 'warning' in message.tags %}bg-amber-500/10 border-amber-500/20 text-amber-300{% else %}bg-primary/10 border-primary/20 text-primary-light{% endif %}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

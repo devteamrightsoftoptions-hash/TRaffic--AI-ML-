@@ -1,0 +1,233 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Challans{% endblock %}
+{% block header_title %}E-Challan Management{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">E-Challan Management</h1>
+            <p class="mt-2 max-w-3xl text-sm text-slate-500">
+                Real workflow for this page: once a violation is confirmed, a challan is created and linked to that
+                violation.
+                When payment is completed, the challan status updates automatically and the admin list reflects it here.
+            </p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white px-6 py-4 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">List Refresh</p>
+            <p class="mt-2 text-sm font-black text-slate-900">Updates every 5 seconds</p>
+        </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Total</p>
+            <p id="challanSummaryTotal" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pending</p>
+            <p id="challanSummaryPending" class="mt-2 text-3xl font-black text-slate-900">{{ summary.pending }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Paid</p>
+            <p id="challanSummaryPaid" class="mt-2 text-3xl font-black text-slate-900">{{ summary.paid }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Overdue</p>
+            <p id="challanSummaryOverdue" class="mt-2 text-3xl font-black text-slate-900">{{ summary.overdue }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Disputed</p>
+            <p id="challanSummaryDisputed" class="mt-2 text-3xl font-black text-slate-900">{{ summary.disputed }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Revenue</p>
+            <p class="mt-2 text-3xl font-black text-slate-900">Rs. <span id="challanSummaryRevenue">{{ summary.revenue
+                    }}</span></p>
+        </div>
+    </div>
+
+    <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+        <form id="challanFilterForm" method="get" class="grid gap-4 xl:grid-cols-[1fr,220px,auto,auto]">
+            <div>
+                <label for="q"
+                    class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Search</label>
+                <input id="q" name="q" value="{{ query }}" type="text"
+                    placeholder="Challan number, plate, owner, type, or junction"
+                    class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="status"
+                    class="mb-2 block text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Status</label>
+                <select id="status" name="status"
+                    class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    <option value="">All statuses</option>
+                    <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>Paid</option>
+                    <option value="overdue" {% if selected_status == 'overdue' %}selected{% endif %}>Overdue</option>
+                    <option value="disputed" {% if selected_status == 'disputed' %}selected{% endif %}>Disputed</option>
+                    <option value="waived" {% if selected_status == 'waived' %}selected{% endif %}>Waived</option>
+                </select>
+            </div>
+            <button type="submit"
+                class="self-end rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">Apply
+                Filter</button>
+            <a href="{% url 'admin_panel:challans' %}"
+                class="self-end rounded-2xl border border-slate-200 bg-white px-5 py-3 text-center text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">Reset</a>
+        </form>
+    </section>
+
+    <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left">
+                <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    <tr>
+                        <th class="px-6 py-4">Challan</th>
+                        <th class="px-6 py-4">Vehicle</th>
+                        <th class="px-6 py-4">Violation</th>
+                        <th class="px-6 py-4">Junction</th>
+                        <th class="px-6 py-4">Fine</th>
+                        <th class="px-6 py-4">Due Date</th>
+                        <th class="px-6 py-4">Payment</th>
+                        <th class="px-6 py-4">Status</th>
+                        <th class="px-6 py-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="challansTableBody" class="divide-y divide-slate-100">
+                    {% for challan in challans %}
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-6 py-4">
+                            <div class="font-black text-slate-900">{{ challan.challan_number }}</div>
+                            <div class="text-xs text-slate-500">{{ challan.issued_date|date:"d M Y H:i" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-black text-slate-900">{{ challan.violation.vehicle.plate_number }}
+                            </div>
+                            <div class="text-xs text-slate-500">{{ challan.violation.vehicle.owner_name }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ challan.violation.get_violation_type_display }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-500">{{ challan.violation.junction.name|default:"Not
+                            assigned" }}</td>
+                        <td class="px-6 py-4 text-sm font-black text-slate-900">Rs. {{ challan.fine_amount }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-500">{{ challan.due_date|date:"d M Y" }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{% if challan.payment %}{{
+                            challan.payment.get_status_display }}{% else %}Unpaid{% endif %}</td>
+                        <td class="px-6 py-4">
+                            <span
+                                class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest {% if challan.status == 'paid' %}bg-emerald-50 text-emerald-600{% elif challan.status == 'disputed' %}bg-amber-50 text-amber-600{% elif challan.status == 'waived' %}bg-slate-100 text-slate-600{% elif challan.is_overdue %}bg-rose-50 text-rose-600{% else %}bg-indigo-50 text-indigo-600{% endif %}">
+                                {% if challan.is_overdue %}Overdue{% else %}{{ challan.get_status_display }}{% endif %}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <a href="{% url 'challans:detail' challan.challan_number %}"
+                                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                                <i data-lucide="file-text" class="h-4 w-4"></i>
+                                <span>Open</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No challans
+                            matched the current filter.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    const challanSearch = document.getElementById('q');
+    const challanStatus = document.getElementById('status');
+    const challanDetailUrlTemplate = '{% url "challans:detail" "__CHALLAN__" %}';
+
+    function challanDetailUrl(number) {
+        return challanDetailUrlTemplate.replace('__CHALLAN__', number);
+    }
+
+    function buildChallanParams() {
+        const params = new URLSearchParams();
+        if (challanSearch.value.trim()) params.set('q', challanSearch.value.trim());
+        if (challanStatus.value.trim()) params.set('status', challanStatus.value.trim());
+        return params;
+    }
+
+    function challanStatusBadge(status, label) {
+        let classes = 'bg-indigo-50 text-indigo-600';
+        if (status === 'paid') classes = 'bg-emerald-50 text-emerald-600';
+        else if (status === 'overdue') classes = 'bg-rose-50 text-rose-600';
+        else if (status === 'disputed') classes = 'bg-amber-50 text-amber-600';
+        else if (status === 'waived') classes = 'bg-slate-100 text-slate-600';
+        return `<span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${classes}">${label}</span>`;
+    }
+
+    function renderChallanSummary(summary) {
+        document.getElementById('challanSummaryTotal').textContent = summary.total;
+        document.getElementById('challanSummaryPending').textContent = summary.pending;
+        document.getElementById('challanSummaryPaid').textContent = summary.paid;
+        document.getElementById('challanSummaryOverdue').textContent = summary.overdue;
+        document.getElementById('challanSummaryDisputed').textContent = summary.disputed;
+        document.getElementById('challanSummaryRevenue').textContent = summary.revenue.toFixed(2);
+    }
+
+    function renderChallanRows(rows) {
+        const tbody = document.getElementById('challansTableBody');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="9" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No challans matched the current filter.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4">
+                <div class="font-black text-slate-900">${row.challan_number}</div>
+                <div class="text-xs text-slate-500">${row.issued_date}</div>
+            </td>
+            <td class="px-6 py-4">
+                <div class="text-sm font-black text-slate-900">${row.vehicle}</div>
+                <div class="text-xs text-slate-500">${row.owner}</div>
+            </td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.violation_type}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${row.junction}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">Rs. ${row.fine_amount.toFixed(2)}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${row.due_date}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.payment_status}</td>
+            <td class="px-6 py-4">${challanStatusBadge(row.status, row.status_label)}</td>
+            <td class="px-6 py-4">
+                <a href="${challanDetailUrl(row.challan_number)}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                    <i data-lucide="file-text" class="h-4 w-4"></i>
+                    <span>Open</span>
+                </a>
+            </td>
+        </tr>
+    `).join('');
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
+    async function refreshChallansList() {
+        try {
+            const params = buildChallanParams();
+            const response = await fetch(`{% url "admin_panel:challans_live" %}?${params.toString()}`, { cache: 'no-store' });
+            const data = await response.json();
+            renderChallanSummary(data.summary);
+            renderChallanRows(data.challans || []);
+        } catch (error) {
+            console.error('Unable to refresh challans list.', error);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setInterval(refreshChallansList, 5000);
+    });
+</script>
+{% endblock extra_js %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Processing Status{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h3 class="fw-bold mb-3">Video Processing Status</h3>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6"><small class="text-muted d-block">Upload ID</small><strong>{{ upload.id }}</strong></div>
+                <div class="col-sm-6"><small class="text-muted d-block">Status</small><strong id="statusText">{{ upload.get_status_display }}</strong></div>
+                <div class="col-sm-6"><small class="text-muted d-block">Junction</small><strong>{{ upload.junction|default:"Not assigned" }}</strong></div>
+                <div class="col-sm-6"><small class="text-muted d-block">Uploaded On</small><strong>{{ upload.upload_date|date:"d M Y H:i" }}</strong></div>
+            </div>
+
+            <div class="progress mb-4" style="height: 14px;">
+                <div id="statusBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: {% if upload.status == 'completed' %}100{% elif upload.status == 'failed' %}100{% else %}55{% endif %}%"></div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-sm-3"><div class="stat-card card border-0 bg-light"><div class="card-body"><small class="text-muted d-block">Frames</small><strong id="framesValue">{{ upload.total_frames }}</strong></div></div></div>
+                <div class="col-sm-3"><div class="stat-card card border-0 bg-light"><div class="card-body"><small class="text-muted d-block">Vehicles</small><strong id="vehiclesValue">{{ upload.vehicles_detected }}</strong></div></div></div>
+                <div class="col-sm-3"><div class="stat-card card border-0 bg-light"><div class="card-body"><small class="text-muted d-block">Pedestrians</small><strong id="pedestriansValue">{{ upload.pedestrians_detected }}</strong></div></div></div>
+                <div class="col-sm-3"><div class="stat-card card border-0 bg-light"><div class="card-body"><small class="text-muted d-block">Violations</small><strong id="violationsValue">{{ upload.violations_detected }}</strong></div></div></div>
+            </div>
+
+            <div class="mt-4">
+                <small class="text-muted d-block">Processing Notes</small>
+                <div class="p-3 rounded bg-light" id="notesBox">{{ upload.processing_notes|default:"Waiting for processing to begin." }}</div>
+            </div>
+
+            <div class="mt-4 d-flex flex-wrap gap-2">
+                {% if upload.status == 'completed' %}
+                <a class="btn btn-danger" href="{% url 'detection:results' upload.id %}">View Results</a>
+                {% endif %}
+                <a class="btn btn-outline-secondary" href="{% if user.profile.role == 'admin' %}{% url 'admin_panel:upload' %}{% else %}{% url 'detection:upload' %}{% endif %}">Upload Another Video</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if upload.status == 'pending' or upload.status == 'processing' %}
+<script>
+const statusUrl = "{% url 'detection:api_status' upload.id %}";
+const resultsUrl = "{% url 'detection:results' upload.id %}";
+let pollActive = true;
+
+function stopPollingAsRemoved() {
+    pollActive = false;
+    document.getElementById('statusText').textContent = 'Removed';
+    document.getElementById('notesBox').textContent = 'This upload was removed during reset or cleanup. Start a new upload to continue.';
+    const bar = document.getElementById('statusBar');
+    bar.classList.remove('progress-bar-animated', 'bg-danger');
+    bar.classList.add('bg-secondary');
+    bar.style.width = '100%';
+}
+
+function refreshStatus() {
+    fetch(statusUrl, { cache: 'no-store' })
+        .then(response => {
+            if (response.status === 404) {
+                stopPollingAsRemoved();
+                return null;
+            }
+            if (!response.ok) {
+                throw new Error(`Unexpected status ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (!data) {
+                return;
+            }
+            document.getElementById('statusText').textContent = data.status;
+            document.getElementById('framesValue').textContent = data.total_frames;
+            document.getElementById('vehiclesValue').textContent = data.vehicles_detected;
+            document.getElementById('pedestriansValue').textContent = data.pedestrians_detected;
+            document.getElementById('violationsValue').textContent = data.violations_detected;
+            document.getElementById('notesBox').textContent = data.notes || 'Processing...';
+
+            if (data.status === 'completed') {
+                document.getElementById('statusBar').style.width = '100%';
+                window.location.href = resultsUrl;
+            } else if (data.status === 'failed') {
+                document.getElementById('statusBar').classList.remove('progress-bar-animated');
+                document.getElementById('statusBar').classList.add('bg-danger');
+                document.getElementById('statusBar').style.width = '100%';
+            } else {
+                setTimeout(refreshStatus, 3000);
+            }
+        })
+        .catch(() => {
+            if (pollActive) {
+                setTimeout(refreshStatus, 5000);
+            }
+        });
+}
+
+setTimeout(refreshStatus, 3000);
+</script>
+{% endif %}
+{% endblock %}

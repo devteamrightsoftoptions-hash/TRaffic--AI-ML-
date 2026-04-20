@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Challan Detail{% endblock %}
+
+{% block content %}
+<section class="px-4 py-6 sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-5xl">
+    <div
+      class="mb-4 flex flex-col gap-3 rounded-[1.75rem] border border-slate-200 bg-white px-5 py-4 shadow-[0_18px_50px_-38px_rgba(15,23,42,0.45)] sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-[0.32em] text-slate-400">Traffic E-Challan</p>
+        <h1 class="mt-1 text-xl font-black tracking-tight text-slate-900 sm:text-2xl">Challan Detail</h1>
+        <p class="mt-1 text-sm text-slate-500">Compact notice view with the linked violation, evidence, and payment
+          status.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-black uppercase tracking-[0.22em] text-slate-700">
+          <span
+            class="h-2 w-2 rounded-full {% if challan.status == 'paid' %}bg-emerald-500{% elif challan.status == 'pending' %}bg-amber-500{% else %}bg-slate-400{% endif %}"></span>
+          {{ challan.get_status_display }}
+        </span>
+        <a href="{% if user.profile.role == 'admin' %}{% url 'admin_panel:challans' %}{% else %}{% url 'user:challans' %}{% endif %}"
+          class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[0.22em] text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+          <i data-lucide="arrow-left" class="h-4 w-4"></i>
+          <span>Back</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
+      <article
+        class="overflow-hidden rounded-[1.9rem] border border-slate-200 bg-white shadow-[0_18px_60px_-42px_rgba(15,23,42,0.55)]">
+        <div class="border-b border-slate-100 bg-slate-950 px-5 py-4 text-white">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-[0.28em] text-slate-400">Challan Number</p>
+              <p class="mt-1 font-mono text-base font-black tracking-[0.14em] sm:text-lg">{{ challan.challan_number }}
+              </p>
+            </div>
+            <div class="rounded-[1.3rem] border border-white/10 bg-white/10 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.24em] text-slate-400">Amount</p>
+              <p class="mt-1 text-2xl font-black text-rose-300">&#8377;{{ challan.fine_amount }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4 p-5">
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded-[1.35rem] border border-slate-100 bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Vehicle Plate</p>
+              <p class="mt-1 text-sm font-black text-slate-900">{{ challan.violation.vehicle.plate_number }}</p>
+            </div>
+            <div class="rounded-[1.35rem] border border-slate-100 bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Owner</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900">{{ challan.violation.vehicle.owner_name|default:"Not
+                linked" }}</p>
+            </div>
+            <div class="rounded-[1.35rem] border border-slate-100 bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Violation</p>
+              <p class="mt-1 text-sm font-semibold text-slate-800">{{ challan.violation.get_violation_type_display }}
+              </p>
+            </div>
+            <div class="rounded-[1.35rem] border border-slate-100 bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Junction</p>
+              <p class="mt-1 text-sm font-semibold text-slate-800">{{ challan.violation.junction|default:"Unknown" }}
+              </p>
+            </div>
+            <div class="rounded-[1.35rem] border border-slate-100 bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Issued At</p>
+              <p class="mt-1 text-sm font-semibold text-slate-800">{{ challan.issued_date|date:"d M Y H:i" }}</p>
+            </div>
+            <div class="rounded-[1.35rem] border border-slate-100 bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Due Date</p>
+              <p
+                class="mt-1 text-sm font-black {% if challan.is_overdue %}text-rose-600{% else %}text-slate-800{% endif %}">
+                {{ challan.due_date|date:"d M Y" }}</p>
+            </div>
+          </div>
+
+          {% if challan.violation.description %}
+          <div class="rounded-[1.5rem] border border-slate-100 bg-slate-50 px-4 py-4">
+            <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Violation Note</p>
+            <p class="mt-2 text-sm leading-6 text-slate-600">{{ challan.violation.description }}</p>
+          </div>
+          {% endif %}
+
+          <div class="flex flex-wrap gap-2.5">
+            <a href="{% url 'challans:download_pdf' challan.challan_number %}"
+              class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-[0.18em] text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+              <i data-lucide="download" class="h-4 w-4"></i>
+              <span>Download PDF</span>
+            </a>
+            {% if challan.status == 'pending' %}
+            <a href="{% url 'challans:pay' challan.challan_number %}"
+              class="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-[11px] font-black uppercase tracking-[0.18em] text-white transition hover:bg-rose-700">
+              <i data-lucide="credit-card" class="h-4 w-4"></i>
+              <span>Pay Now</span>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+
+      <aside class="space-y-4">
+        <div
+          class="rounded-[1.9rem] border border-slate-200 bg-white p-5 shadow-[0_18px_55px_-42px_rgba(15,23,42,0.5)]">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-[0.28em] text-slate-400">Quick Summary</p>
+              <h2 class="mt-1 text-base font-black text-slate-900">Payment Snapshot</h2>
+            </div>
+            <div
+              class="rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-rose-600">
+              {% if challan.status == 'paid' %}Resolved{% else %}Action Needed{% endif %}
+            </div>
+          </div>
+          <div class="mt-4 space-y-3">
+            <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Status</p>
+              <p class="mt-1 text-sm font-black text-slate-900">{{ challan.get_status_display }}</p>
+            </div>
+            <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Vehicle</p>
+              <p class="mt-1 text-sm font-black text-slate-900">{{ challan.violation.vehicle.plate_number }}</p>
+            </div>
+            <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Fine</p>
+              <p class="mt-1 text-xl font-black text-rose-600">&#8377;{{ challan.fine_amount }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="overflow-hidden rounded-[1.9rem] border border-slate-200 bg-white shadow-[0_18px_55px_-42px_rgba(15,23,42,0.5)]">
+          <div class="border-b border-slate-100 px-5 py-4">
+            <p class="text-[10px] font-black uppercase tracking-[0.28em] text-slate-400">Evidence</p>
+            <h2 class="mt-1 text-base font-black text-slate-900">Captured Snapshot</h2>
+          </div>
+          <div class="p-4">
+            {% if challan.violation.video_evidence %}
+            <img src="{{ challan.violation.video_evidence.url }}"
+              class="h-64 w-full rounded-[1.35rem] border border-slate-100 object-cover" alt="Violation evidence">
+            {% else %}
+            <div
+              class="flex h-64 items-center justify-center rounded-[1.35rem] border border-dashed border-slate-200 bg-slate-50 px-6 text-center text-sm font-semibold text-slate-400">
+              No evidence image available for this challan.
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

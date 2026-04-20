@@ -1,0 +1,198 @@
+<aside class="w-72 bg-[#0B0F19] border-r border-white/5 flex flex-col h-full overflow-hidden hidden lg:flex">
+    <div class="p-8 border-b border-white/5 flex items-center space-x-3">
+        <div class="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
+            <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+            <span class="text-white font-display font-black tracking-tighter text-xl block leading-none">TRAFFIC</span>
+            <span class="text-primary-light font-bold text-[10px] uppercase tracking-[0.3em]">AUTHORITY GRID</span>
+        </div>
+    </div>
+
+    <div class="px-6 py-8 overflow-y-auto">
+        <div class="glass-card p-4 rounded-2xl border border-white/5 flex items-center space-x-3 mb-6">
+            <div class="relative">
+                <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center text-sm font-black text-primary-light">
+                    {{ user.username|default:"A"|slice:":1"|upper }}
+                </div>
+                <div class="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 border-2 border-[#0B0F19] rounded-full"></div>
+            </div>
+            <div class="overflow-hidden">
+                <p class="text-xs font-bold text-white truncate">{{ user.full_name|default:user.username|default:'Authority' }}</p>
+                <div class="flex items-center gap-2">
+                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Traffic Authority</span>
+                    <span class="text-[9px] font-bold text-primary-light uppercase tracking-widest">Staff Access</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="space-y-8">
+            <div>
+                <h3 class="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em] mb-4 px-4">Monitoring</h3>
+                <ul class="space-y-1">
+                    <li>
+                        <a href="{% url 'dashboard:admin_dashboard' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'admin_dashboard' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4 mr-3"></i> Command Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:live_monitoring' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'live_monitoring' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="radio" class="w-4 h-4 mr-3"></i> Live Monitoring
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:video_processing' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'video_processing' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="upload" class="w-4 h-4 mr-3"></i> Video Processing
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:alerts_control' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'alerts_control' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="bell-ring" class="w-4 h-4 mr-3"></i> Alerts Control
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em] mb-4 px-4">Enforcement</h3>
+                <ul class="space-y-1">
+                    <li>
+                        <a href="{% url 'dashboard:violation_detection' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'violation_detection' or request.resolver_match.url_name == 'review_violation' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 mr-3"></i> Violation Review
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:driver_behavior' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'driver_behavior' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="user-cog" class="w-4 h-4 mr-3"></i> Driver Behaviour
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:blacklist' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'blacklist' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="shield-alert" class="w-4 h-4 mr-3"></i> Blacklist
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:dispute_management' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'dispute_management' or request.resolver_match.url_name == 'resolve_dispute' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="scale" class="w-4 h-4 mr-3"></i> Dispute Management
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em] mb-4 px-4">Intelligence</h3>
+                <ul class="space-y-1">
+                    <li>
+                        <a href="{% url 'dashboard:near_miss_analysis' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'near_miss_analysis' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="car-front" class="w-4 h-4 mr-3"></i> Near-Miss
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:pedestrian_density' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'pedestrian_density' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="users" class="w-4 h-4 mr-3"></i> Pedestrian Density
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:junction_risk' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'junction_risk' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="map-pinned" class="w-4 h-4 mr-3"></i> Junction Risk
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:traffic_heatmap' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'traffic_heatmap' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="flame" class="w-4 h-4 mr-3"></i> Heatmaps
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em] mb-4 px-4">Operations</h3>
+                <ul class="space-y-1">
+                    <li>
+                        <a href="{% url 'dashboard:system_monitoring' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'system_monitoring' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="cpu" class="w-4 h-4 mr-3"></i> System Monitoring
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:data_management' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'data_management' or request.resolver_match.url_name == 'update_feed' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="database" class="w-4 h-4 mr-3"></i> Data Management
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:citizen_reports' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'citizen_reports' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="megaphone" class="w-4 h-4 mr-3"></i> Citizen Reports
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard:system_reports' %}" class="flex items-center px-4 py-3 rounded-xl transition-all font-bold text-xs {% if request.resolver_match.url_name == 'system_reports' %}bg-primary/20 text-primary-light border border-primary/20{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <i data-lucide="file-bar-chart-2" class="w-4 h-4 mr-3"></i> Reports
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="pt-8 border-t border-white/5 space-y-4">
+                <div class="glass-card p-4 rounded-2xl border border-white/5 bg-primary/5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[9px] font-black text-primary-light uppercase tracking-widest">Authority Live Grid</span>
+                        <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    </div>
+                    <p id="sb-location-status" class="text-[10px] font-bold text-white leading-tight">Syncing satellites...</p>
+                    <p id="sb-location-address" class="text-[8px] text-slate-500 mt-1 uppercase tracking-tighter truncate"></p>
+                </div>
+                <a href="{% url 'accounts:logout' %}" class="flex items-center px-4 py-3 rounded-xl text-red-400 hover:bg-red-400/10 transition-all font-bold text-xs">
+                    <i data-lucide="log-out" class="w-4 h-4 mr-3"></i> System Sign-out
+                </a>
+            </div>
+        </nav>
+    </div>
+</aside>
+
+<script>
+    (function() {
+        const statusNode = document.getElementById('sb-location-status');
+        const addressNode = document.getElementById('sb-location-address');
+        let lastGeocode = 0;
+
+        async function updateAddress(lat, lon) {
+            const now = Date.now();
+            if (now - lastGeocode < 15000) return;
+            lastGeocode = now;
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=16`);
+                const data = await res.json();
+                if (data && data.display_name) {
+                    addressNode.textContent = data.display_name;
+                    statusNode.textContent = 'Command Position Locked';
+                }
+            } catch (e) {}
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition((pos) => {
+                const { latitude, longitude } = pos.coords;
+                if (statusNode.textContent.includes('Syncing')) {
+                    statusNode.textContent = 'Position Pending...';
+                }
+                updateAddress(latitude, longitude);
+                // Also update page-specific nodes if they exist
+                const pgStatus = document.getElementById('location-status');
+                if (pgStatus) pgStatus.textContent = 'Spatial Lock: ONLINE';
+                const pgCoords = document.getElementById('location-coords');
+                if (pgCoords) pgCoords.textContent = `LAT ${latitude.toFixed(4)} • LON ${longitude.toFixed(4)}`;
+                const pgAddr = document.getElementById('location-address');
+                if (pgAddr && addressNode.textContent) {
+                    pgAddr.textContent = addressNode.textContent;
+                    pgAddr.classList.remove('hidden');
+                }
+                // Update nearest junction if function exists
+                if (window.updateNearestJunction) {
+                    window.updateNearestJunction(latitude, longitude);
+                }
+            }, (err) => {
+                statusNode.textContent = 'Grid Offline (GPS Denied)';
+                statusNode.classList.add('text-red-400');
+            });
+        }
+    })();
+</script>

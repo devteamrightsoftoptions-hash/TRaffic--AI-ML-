@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}TrafficSafety AI | Smart Urban Intelligence{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="relative min-h-[90vh] flex items-center overflow-hidden pt-16">
+    <!-- Gradient Background Overlays -->
+    <div class="absolute inset-x-0 -top-40 -z-10 transform-gpu overflow-hidden blur-3xl sm:-top-80" aria-hidden="true">
+        <div class="relative left-[calc(50%-11rem)] aspect-[1155/678] w-[36.125rem] -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-primary to-secondary opacity-20 sm:left-[calc(50%-30rem)] sm:w-[72.1875rem]" style="clip-path: polygon(74.1% 44.1%, 100% 61.6%, 97.5% 26.9%, 85.5% 0.1%, 80.7% 2%, 72.5% 32.5%, 60.2% 62.4%, 52.4% 68.1%, 47.5% 58.3%, 45.2% 34.5%, 27.5% 76.7%, 0.1% 64.9%, 17.9% 100%, 27.6% 76.8%, 76.1% 97.7%, 74.1% 44.1%)"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+            <div class="text-left">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-primary/10 border border-primary/20 rounded-full mb-6">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-light opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-primary-light">Next-Gen Traffic Monitoring</span>
+                </div>
+                
+                <h1 class="text-5xl md:text-7xl font-display font-bold text-white leading-tight mb-6">
+                    AI-Powered <br/>
+                    <span class="text-gradient">Traffic Intelligence</span><br/>
+                    for Safer Cities
+                </h1>
+                
+                <p class="text-lg text-slate-400 mb-10 max-w-xl leading-relaxed">
+                    Moving beyond monitoring. Our real-time computer vision system detects violations, predicts near-misses, and ensures pedestrian security with unmatched accuracy.
+                </p>
+
+                <div class="flex flex-wrap gap-4">
+                    <a href="{% url 'accounts:register' %}" class="px-8 py-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg shadow-primary/20 flex items-center group">
+                        Live Dashboard
+                        <i data-lucide="arrow-right" class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform"></i>
+                    </a>
+                    <a href="{% url 'public_portal:features' %}" class="px-8 py-4 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl font-bold transition-all backdrop-blur-sm">
+                        Explore Features
+                    </a>
+                </div>
+
+                <div class="mt-12 flex items-center space-x-6 text-slate-500">
+                    <div class="flex flex-col">
+                        <span class="text-2xl font-bold text-white">99.2%</span>
+                        <span class="text-xs uppercase tracking-widest">Detection Accuracy</span>
+                    </div>
+                    <div class="h-8 w-px bg-white/10"></div>
+                    <div class="flex flex-col">
+                        <span class="text-2xl font-bold text-white">&lt;200ms</span>
+                        <span class="text-xs uppercase tracking-widest">Inference Latency</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Preview -->
+            <div class="relative hidden lg:block">
+                <div class="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-2xl blur opacity-25"></div>
+                <div class="relative glass-panel rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
+                    <div class="bg-white/5 px-4 py-2 border-b border-white/10 flex items-center space-x-2">
+                        <div class="w-2 h-2 rounded-full bg-red-400"></div>
+                        <div class="w-2 h-2 rounded-full bg-yellow-400"></div>
+                        <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                        <span class="text-[10px] text-slate-500 ml-4 font-mono uppercase tracking-widest tracking-tighter">Live_Feed_Junction_04.stream</span>
+                    </div>
+                    <div class="aspect-video bg-slate-900 flex items-center justify-center relative group">
+                        <img src="https://images.unsplash.com/photo-1545147418-4f1e62740987?auto=format&fit=crop&q=80&w=1200" alt="Traffic Feed" class="object-cover w-full h-full opacity-60">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 to-transparent"></div>
+                        
+                        <!-- AI Overlay Mockup -->
+                        <div class="absolute top-4 left-4 border border-green-500/50 bg-green-500/10 px-2 py-1 flex items-center">
+                            <span class="text-[10px] text-green-400 font-mono">Vehicle_ID: 482 [94%]</span>
+                        </div>
+                        <div class="absolute top-20 left-40 w-32 h-20 border-2 border-primary/50 bg-primary/5">
+                            <span class="absolute -top-6 left-0 text-[10px] text-primary-light font-mono">DETECTED: Zebra_Crossing</span>
+                        </div>
+                        
+                        <div class="absolute bottom-4 right-4 animate-pulse">
+                            <div class="flex items-center space-x-2 text-red-500 bg-red-500/20 border border-red-500/40 px-3 py-1 rounded-md">
+                                <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                                <span class="text-xs font-bold uppercase tracking-tighter">Alert: Near-Miss Predicted</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Grid -->
+<section class="py-24 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-8">
+            <div class="glass-card p-8 rounded-2xl text-center">
+                <div class="inline-flex p-3 bg-primary/10 rounded-xl mb-4">
+                    <i data-lucide="video" class="w-6 h-6 text-primary-light"></i>
+                </div>
+                <h3 class="text-3xl font-display font-bold text-white mb-1">{{ stats.cctv_feeds|default:12 }}</h3>
+                <p class="text-slate-500 text-sm uppercase tracking-widest">Active CCTV Feeds</p>
+            </div>
+            <div class="glass-card p-8 rounded-2xl text-center">
+                <div class="inline-flex p-3 bg-red-500/10 rounded-xl mb-4">
+                    <i data-lucide="alert-circle" class="w-6 h-6 text-red-400"></i>
+                </div>
+                <h3 class="text-3xl font-display font-bold text-white mb-1">{{ stats.total_violations|default:482 }}</h3>
+                <p class="text-slate-500 text-sm uppercase tracking-widest">Violations Detected</p>
+            </div>
+            <div class="glass-card p-8 rounded-2xl text-center">
+                <div class="inline-flex p-3 bg-secondary/10 rounded-xl mb-4">
+                    <i data-lucide="activity" class="w-6 h-6 text-secondary-light"></i>
+                </div>
+                <h3 class="text-3xl font-display font-bold text-white mb-1">{{ stats.near_miss_events|default:24 }}</h3>
+                <p class="text-slate-500 text-sm uppercase tracking-widest">Near-Miss Prevented</p>
+            </div>
+            <div class="glass-card p-8 rounded-2xl text-center">
+                <div class="inline-flex p-3 bg-green-500/10 rounded-xl mb-4">
+                    <i data-lucide="users" class="w-6 h-6 text-green-400"></i>
+                </div>
+                <h3 class="text-3xl font-display font-bold text-white mb-1">{{ stats.citizen_reports|default:156 }}</h3>
+                <p class="text-slate-500 text-sm uppercase tracking-widest">Citizen Reports</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Grid -->
+<section class="py-24 bg-white/5 border-y border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16">
+            <h2 class="text-3xl md:text-5xl font-display font-bold text-white mb-4">Intelligent Safety Core</h2>
+            <p class="text-slate-400 max-w-2xl mx-auto">Our multi-layered AI pipeline processes every frame to ensure zero compromise on road safety.</p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8">
+            <div class="glass-card p-10 rounded-3xl border border-white/10 group hover:border-primary/30 transition-all">
+                <div class="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
+                    <i data-lucide="scan" class="w-8 h-8 text-primary-light"></i>
+                </div>
+                <h4 class="text-xl font-bold text-white mb-4">Real-time Detection</h4>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6">High-speed vehicle and pedestrian detection using state-of-the-art transformer-based models.</p>
+                <ul class="space-y-3 text-xs text-slate-500 font-medium">
+                    <li class="flex items-center"><i data-lucide="check" class="w-3 h-3 mr-2 text-primary"></i> Multi-class classification</li>
+                    <li class="flex items-center"><i data-lucide="check" class="w-3 h-3 mr-2 text-primary"></i> Sub-millisecond tracking</li>
+                </ul>
+            </div>
+
+            <div class="glass-card p-10 rounded-3xl border border-white/10 group hover:border-red-500/30 transition-all">
+                <div class="w-14 h-14 bg-red-500/10 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
+                    <i data-lucide="shield-alert" class="w-8 h-8 text-red-400"></i>
+                </div>
+                <h4 class="text-xl font-bold text-white mb-4">Violation Analytics</h4>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6">Automated monitoring of red-light jumping, illegal turns, and over-speeding behaviors.</p>
+                <ul class="space-y-3 text-xs text-slate-500 font-medium">
+                    <li class="flex items-center"><i data-lucide="check" class="w-3 h-3 mr-2 text-red-400"></i> License plate indexing</li>
+                    <li class="flex items-center"><i data-lucide="check" class="w-3 h-3 mr-2 text-red-400"></i> Evidentiary frame logging</li>
+                </ul>
+            </div>
+
+            <div class="glass-card p-10 rounded-3xl border border-white/10 group hover:border-secondary/30 transition-all">
+                <div class="w-14 h-14 bg-secondary/10 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
+                    <i data-lucide="map" class="w-8 h-8 text-secondary-light"></i>
+                </div>
+                <h4 class="text-xl font-bold text-white mb-4">Risk Heatmaps</h4>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6">Predictive risk assessment visualizing high-accident zones and peak traffic hazards.</p>
+                <ul class="space-y-3 text-xs text-slate-500 font-medium">
+                    <li class="flex items-center"><i data-lucide="check" class="w-3 h-3 mr-2 text-secondary"></i> Junction-level analysis</li>
+                    <li class="flex items-center"><i data-lucide="check" class="w-3 h-3 mr-2 text-secondary"></i> Historical trend prediction</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="py-24 relative overflow-hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+        <div class="glass-panel p-16 rounded-[3rem] border border-white/10">
+            <h2 class="text-4xl md:text-6xl font-display font-bold text-white mb-8">Ready to secure <br/>your city?</h2>
+            <p class="text-slate-400 text-lg mb-12 max-w-2xl mx-auto">Deploy TrafficSafety's AI infrastructure in minutes. Connect your existing camera networks and start saving lives today.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="{% url 'accounts:register' %}" class="px-10 py-5 bg-white text-dark font-bold rounded-2xl hover:bg-slate-200 transition-all">Request Demo Access</a>
+                <a href="{% url 'public_portal:contact' %}" class="px-10 py-5 bg-white/10 text-white font-bold rounded-2xl hover:bg-white/20 border border-white/10 transition-all">Contact Sales</a>
+            </div>
+        </div>
+    </div>
+    <!-- Decor -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/20 blur-[120px] -z-10 rounded-full"></div>
+</section>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Driver Detail{% endblock %}
+{% block header_title %}Driver Profile Detail{% endblock %}
+
+{% block admin_content %}
+<div class="mx-auto max-w-6xl space-y-8">
+    <a href="{% url 'admin_panel:drivers' %}" class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500 transition hover:text-indigo-600">
+        <i data-lucide="arrow-left" class="h-4 w-4"></i>
+        <span>Back To Driver List</span>
+    </a>
+
+    <div class="grid gap-6 xl:grid-cols-[1fr,1.7fr]">
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Vehicle Profile</p>
+            <h1 class="mt-2 text-3xl font-black tracking-tight text-slate-900">{{ vehicle.plate_number }}</h1>
+            <div class="mt-6 space-y-4 text-sm text-slate-600">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Owner</span>
+                    <span class="text-right">{{ vehicle.owner_name }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Email</span>
+                    <span class="text-right">{{ vehicle.owner_email|default:"Not available" }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Phone</span>
+                    <span class="text-right">{{ vehicle.owner_phone|default:"Not available" }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Vehicle Type</span>
+                    <span class="text-right">{{ vehicle.get_vehicle_type_display }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4">
+                    <span class="font-black text-slate-900">Blacklist Status</span>
+                    <span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest {% if is_blacklisted %}bg-rose-50 text-rose-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">
+                        {% if is_blacklisted %}Blacklisted{% else %}Clear{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                <div class="rounded-2xl bg-slate-50 p-4">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Violation Count</p>
+                    <p class="mt-2 text-3xl font-black text-slate-900">{{ vehicle.violation_count }}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 p-4">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Registered</p>
+                    <p class="mt-2 text-base font-black text-slate-900">{{ vehicle.registered_date|default:"Not recorded" }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violation History</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">Recorded Violations For This Vehicle</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left">
+                    <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        <tr>
+                            <th class="px-6 py-4">ID</th>
+                            <th class="px-6 py-4">Type</th>
+                            <th class="px-6 py-4">Junction</th>
+                            <th class="px-6 py-4">Status</th>
+                            <th class="px-6 py-4">Time</th>
+                            <th class="px-6 py-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for violation in violations %}
+                        <tr class="hover:bg-slate-50/80">
+                            <td class="px-6 py-4 text-sm font-black text-slate-900">#{{ violation.id }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ violation.get_violation_type_display }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-500">{{ violation.junction.name|default:"Not assigned" }}</td>
+                            <td class="px-6 py-4 text-sm font-semibold text-slate-700">{{ violation.get_status_display }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-500">{{ violation.timestamp|date:"d M Y H:i" }}</td>
+                            <td class="px-6 py-4">
+                                <a href="{% url 'admin_panel:violation_detail' violation.id %}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                                    <i data-lucide="eye" class="h-4 w-4"></i>
+                                    <span>Inspect</span>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No violations have been recorded for this vehicle yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock admin_content %}

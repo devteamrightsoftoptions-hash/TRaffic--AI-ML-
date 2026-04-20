@@ -1,0 +1,146 @@
+{% extends 'user/base_user.html' %}
+{% load static %}
+
+{% block title %}My Challans{% endblock %}
+{% block header_title %}Payments & Challans{% endblock %}
+
+{% block user_content %}
+<div class="space-y-6">
+
+  <!-- Stats Row -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center flex-shrink-0">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Unpaid Balance</p>
+        <p class="text-xl font-black text-rose-600 mt-0.5">₹{{ total_fine_amount }}</p>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center flex-shrink-0">
+        <i data-lucide="clock" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Pending</p>
+        <p class="text-xl font-black text-amber-600 mt-0.5">{{ pending_challans_count }}</p>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center flex-shrink-0">
+        <i data-lucide="badge-check" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Settled</p>
+        <p class="text-xl font-black text-emerald-600 mt-0.5">{{ paid_challans_count }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">All Challans</h3>
+        <p class="text-xs text-slate-400 mt-0.5">{{ challans|length }} total record{{ challans|length|pluralize }}</p>
+      </div>
+      {% if pending_challans_count > 0 %}
+      <span class="px-3 py-1 bg-rose-50 text-rose-600 text-[10px] font-black uppercase tracking-widest rounded-full border border-rose-100">
+        {{ pending_challans_count }} Action Required
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[700px] text-left">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr class="text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <th class="px-6 py-3">Challan No.</th>
+            <th class="px-6 py-3">Violation</th>
+            <th class="px-6 py-3">Amount</th>
+            <th class="px-6 py-3">Issued</th>
+            <th class="px-6 py-3">Due Date</th>
+            <th class="px-6 py-3">Status</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for c in challans %}
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4">
+              <span class="font-mono text-xs font-black text-slate-800">{{ c.challan_number }}</span>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-xs font-bold text-slate-700">{{ c.violation.get_violation_type_display }}</span>
+              <p class="text-[10px] text-slate-400 font-mono mt-0.5">{{ c.violation.vehicle.plate_number }}</p>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-sm font-black {% if c.status == 'pending' %}text-rose-600{% else %}text-slate-700{% endif %}">₹{{ c.fine_amount }}</span>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-xs text-slate-600">{{ c.issued_date|date:"d M Y" }}</span>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-xs font-bold {% if c.is_overdue %}text-rose-600{% else %}text-slate-600{% endif %}">
+                {{ c.due_date|date:"d M Y" }}
+              </span>
+              {% if c.is_overdue %}<p class="text-[10px] text-rose-400 font-bold uppercase mt-0.5">Overdue</p>{% endif %}
+            </td>
+            <td class="px-6 py-4">
+              {% if c.status == 'paid' %}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-black uppercase tracking-wider">
+                <i data-lucide="check" class="w-3 h-3"></i> Paid
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-100 text-[10px] font-black uppercase tracking-wider">
+                <i data-lucide="clock" class="w-3 h-3"></i> Pending
+              </span>
+              {% endif %}
+            </td>
+            <td class="px-6 py-4">
+              <div class="flex items-center justify-end gap-2">
+                {% if c.status == 'pending' %}
+                <a href="{% url 'user:pay' c.challan_number %}"
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-colors shadow-sm">
+                  <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay
+                </a>
+                {% else %}
+                <a href="{% url 'user:download_challan' c.challan_number %}"
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 text-white text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 transition-colors shadow-sm">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Receipt
+                </a>
+                {% endif %}
+                <a href="{% url 'challans:detail' c.challan_number %}"
+                   class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-indigo-600 hover:border-indigo-200 transition-colors"
+                   title="View Details">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="px-6 py-20 text-center">
+              <div class="flex flex-col items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-300">
+                  <i data-lucide="shield-off" class="w-8 h-8"></i>
+                </div>
+                <div>
+                  <h4 class="text-base font-black text-slate-800 uppercase tracking-widest">No Challans Found</h4>
+                  <p class="text-sm text-slate-400 mt-1">Your record is clean — no citations issued.</p>
+                </div>
+                <a href="{% url 'user:dashboard' %}" class="mt-2 px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 transition-colors">
+                  Back to Dashboard
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock user_content %}

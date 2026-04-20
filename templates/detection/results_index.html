@@ -1,0 +1,178 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Results Overview{% endblock %}
+{% block header_title %}Results Overview{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Recorded Video Results</h1>
+            <p class="mt-2 max-w-3xl text-sm text-slate-500">
+                Real workflow for this page: recorded uploads appear here after processing starts, and each upload links to a live
+                results screen with stored violations, near-miss logs, and signal analytics.
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <div class="rounded-[2rem] border border-slate-100 bg-white px-6 py-4 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">List Refresh</p>
+                <p class="mt-2 text-sm font-black text-slate-900">Updates every 5 seconds</p>
+            </div>
+            <a href="{% url 'admin_panel:upload' %}" class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>Upload New Video</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Uploads</p>
+            <p id="resultsIndexTotalUploads" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_uploads }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Completed</p>
+            <p id="resultsIndexCompleted" class="mt-2 text-3xl font-black text-slate-900">{{ summary.completed }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Processing</p>
+            <p id="resultsIndexProcessing" class="mt-2 text-3xl font-black text-slate-900">{{ summary.processing }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pending</p>
+            <p id="resultsIndexPending" class="mt-2 text-3xl font-black text-slate-900">{{ summary.pending }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violations</p>
+            <p id="resultsIndexViolations" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_violations }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Vehicles</p>
+            <p id="resultsIndexVehicles" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_vehicles }}</p>
+        </div>
+    </div>
+
+    <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-5">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Recent Uploads</p>
+            <h3 class="mt-2 text-lg font-black text-slate-900">Latest Processing Results</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left">
+                <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    <tr>
+                        <th class="px-6 py-4">Upload</th>
+                        <th class="px-6 py-4">Junction</th>
+                        <th class="px-6 py-4">Status</th>
+                        <th class="px-6 py-4">Violations</th>
+                        <th class="px-6 py-4">Vehicles</th>
+                        <th class="px-6 py-4">Pedestrians</th>
+                        <th class="px-6 py-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsIndexTableBody" class="divide-y divide-slate-100">
+                    {% for upload in uploads %}
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-6 py-4">
+                            <div class="font-black text-slate-900">#{{ upload.id }}</div>
+                            <div class="text-xs text-slate-500">{{ upload.upload_date|date:"d M Y H:i" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-black text-slate-900">{{ upload.junction.name|default:"Not assigned" }}</div>
+                            <div class="text-xs text-slate-500">{{ upload.junction.location|default:"Not available" }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ upload.get_status_display }}</td>
+                        <td class="px-6 py-4 text-sm font-black text-slate-900">{{ upload.violations_detected }}</td>
+                        <td class="px-6 py-4 text-sm font-black text-slate-900">{{ upload.vehicles_detected }}</td>
+                        <td class="px-6 py-4 text-sm font-black text-slate-900">{{ upload.pedestrians_detected }}</td>
+                        <td class="px-6 py-4">
+                            <a href="{% url 'detection:results' upload.id %}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                                <i data-lucide="file-search" class="h-4 w-4"></i>
+                                <span>Open Results</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No recorded video uploads are available yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+function uploadStatusBadge(status, label) {
+    let classes = 'bg-slate-100 text-slate-600';
+    if (status === 'completed') classes = 'bg-emerald-50 text-emerald-600';
+    else if (status === 'processing') classes = 'bg-indigo-50 text-indigo-600';
+    else if (status === 'failed') classes = 'bg-rose-50 text-rose-600';
+    return `<span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${classes}">${label}</span>`;
+}
+
+function renderResultsIndexSummary(summary) {
+    document.getElementById('resultsIndexTotalUploads').textContent = summary.total_uploads;
+    document.getElementById('resultsIndexCompleted').textContent = summary.completed;
+    document.getElementById('resultsIndexProcessing').textContent = summary.processing;
+    document.getElementById('resultsIndexPending').textContent = summary.pending;
+    document.getElementById('resultsIndexViolations').textContent = summary.total_violations;
+    document.getElementById('resultsIndexVehicles').textContent = summary.total_vehicles;
+}
+
+function renderResultsIndexRows(rows) {
+    const tbody = document.getElementById('resultsIndexTableBody');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No recorded video uploads are available yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4">
+                <div class="font-black text-slate-900">#${row.id}</div>
+                <div class="text-xs text-slate-500">${row.uploaded_at}</div>
+            </td>
+            <td class="px-6 py-4">
+                <div class="text-sm font-black text-slate-900">${row.junction}</div>
+                <div class="text-xs text-slate-500">${row.location}</div>
+            </td>
+            <td class="px-6 py-4">${uploadStatusBadge(row.status, row.status_label)}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.violations_detected}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.vehicles_detected}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.pedestrians_detected}</td>
+            <td class="px-6 py-4">
+                <a href="/detection/results/${row.id}/" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                    <i data-lucide="file-search" class="h-4 w-4"></i>
+                    <span>Open Results</span>
+                </a>
+            </td>
+        </tr>
+    `).join('');
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+}
+
+async function refreshResultsOverview() {
+    try {
+        const response = await fetch('{% url "detection:results_overview_live" %}');
+        const data = await response.json();
+        renderResultsIndexSummary(data.summary);
+        renderResultsIndexRows(data.uploads || []);
+    } catch (error) {
+        console.error('Unable to refresh results overview.', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    refreshResultsOverview();
+    setInterval(refreshResultsOverview, 5000);
+});
+</script>
+{% endblock extra_js %}

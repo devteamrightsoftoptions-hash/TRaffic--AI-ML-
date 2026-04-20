@@ -1,0 +1,177 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+
+{% block title %}Violation #{{ violation.id }}{% endblock %}
+{% block header_title %}Violation Detail{% endblock %}
+
+{% block admin_content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <a href="{% url 'admin_panel:violations' %}" class="inline-flex items-center space-x-2 text-xs font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i><span>Back to Violations</span>
+    </a>
+
+    <div class="bg-white rounded-[3rem] border border-slate-100 shadow-sm overflow-hidden">
+
+        <div class="px-10 py-8 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Incident ID</p>
+                <h2 class="text-2xl font-black text-slate-900 tracking-tighter">#{{ violation.id|stringformat:"06d" }}</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="px-5 py-2.5 rounded-3xl text-xs font-black uppercase tracking-widest border
+                    {% if violation.status == 'confirmed' %}bg-rose-50 text-rose-600 border-rose-100
+                    {% elif violation.status == 'dismissed' %}bg-slate-100 text-slate-500 border-slate-200
+                    {% elif violation.status == 'disputed' %}bg-amber-50 text-amber-600 border-amber-100
+                    {% else %}bg-indigo-50 text-indigo-600 border-indigo-100{% endif %}">
+                    {{ violation.get_status_display }}
+                </span>
+                <span class="px-4 py-2 bg-slate-50 text-slate-500 text-[10px] font-black uppercase rounded-2xl border border-slate-100 tracking-widest">
+                    AI Conf: {{ violation.confidence_score|floatformat:2 }}
+                </span>
+            </div>
+        </div>
+
+        <div class="px-10 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Vehicle Plate</p>
+                <p class="text-lg font-black {% if 'UNREAD-' in violation.vehicle.plate_number %}text-amber-600{% else %}text-indigo-600{% endif %} font-mono tracking-widest uppercase">{{ violation.vehicle.plate_number }}</p>
+                <p class="text-xs text-slate-400 mt-0.5">{{ violation.vehicle.get_vehicle_type_display }} &bull; {{ violation.vehicle.owner_name }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Violation Type</p>
+                <p class="text-base font-black text-slate-900">{{ violation.get_violation_type_display }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Date &amp; Time</p>
+                <p class="text-base font-bold text-slate-900">{{ violation.timestamp|date:"d M Y" }}</p>
+                <p class="text-xs text-slate-400">{{ violation.timestamp|time:"H:i" }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Junction</p>
+                <p class="text-base font-bold text-slate-900">{{ violation.junction.name|default:"Unknown" }}</p>
+                <p class="text-xs text-slate-400">{{ violation.junction.location|default:"" }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Frame Number</p>
+                <p class="text-base font-bold text-slate-900">#{{ violation.frame_number }}</p>
+            </div>
+            {% if violation.challan %}
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Challan</p>
+                <p class="text-base font-black text-slate-900">{{ violation.challan.challan_number }}</p>
+                <p class="text-xs font-black {% if violation.challan.status == 'paid' %}text-emerald-600{% else %}text-rose-500{% endif %}">
+                    ₹{{ violation.challan.fine_amount }} &bull; {{ violation.challan.get_status_display }}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if violation.description %}
+        <div class="px-10 pb-6">
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Description</p>
+            <div class="bg-slate-50 rounded-2xl p-5 text-sm text-slate-700 leading-relaxed">{{ violation.description|linebreaksbr }}</div>
+        </div>
+        {% endif %}
+
+        <div class="px-10 pb-8">
+            <div class="rounded-[2rem] border {% if 'UNREAD-' in violation.vehicle.plate_number %}border-amber-200 bg-amber-50{% else %}border-slate-100 bg-slate-50{% endif %} p-6">
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Plate Resolution</p>
+                <p class="text-sm text-slate-600">
+                    {% if 'UNREAD-' in violation.vehicle.plate_number %}
+                    OCR could not confidently read this number plate. Enter the real vehicle details here before confirming so the challan is attached to the correct vehicle.
+                    {% else %}
+                    You can update the detected vehicle details here if the OCR result needs correction before confirmation.
+                    {% endif %}
+                </p>
+
+                <form method="POST" action="{% url 'admin_panel:violation_update_status' violation.pk %}" class="mt-5 grid gap-4 lg:grid-cols-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="confirmed">
+                    <div>
+                        <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Plate Number</label>
+                        <input type="text" name="plate_number" value="{% if 'UNREAD-' not in violation.vehicle.plate_number %}{{ violation.vehicle.plate_number }}{% endif %}" placeholder="TN01AB1234" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Vehicle Type</label>
+                        <select name="vehicle_type" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            {% for value, label in vehicle_types %}
+                            <option value="{{ value }}" {% if violation.vehicle.vehicle_type == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Owner Name</label>
+                        <input type="text" name="owner_name" value="{% if violation.vehicle.owner_name != 'Pending Identification' %}{{ violation.vehicle.owner_name }}{% endif %}" placeholder="Vehicle owner name" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Owner Email</label>
+                        <input type="email" name="owner_email" value="{{ violation.vehicle.owner_email }}" placeholder="owner@example.com" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Owner Phone</label>
+                        <input type="text" name="owner_phone" value="{{ violation.vehicle.owner_phone }}" placeholder="Phone number" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    </div>
+                    <input type="hidden" name="next" value="{% url 'admin_panel:violation_detail' violation.pk %}">
+                    <div class="lg:col-span-2 flex flex-wrap gap-4 pt-2">
+                        <button type="submit"
+                            class="flex items-center space-x-2 rounded-2xl bg-emerald-600 px-6 py-3 text-xs font-black text-white transition-all hover:bg-emerald-700 shadow-lg shadow-emerald-100
+                            {% if violation.status == 'confirmed' %}opacity-50 cursor-not-allowed{% endif %}"
+                            {% if violation.status == 'confirmed' %}disabled{% endif %}>
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span>Resolve And Confirm</span>
+                        </button>
+                        <p class="self-center text-xs text-slate-500">If the plate stays unread, confirmation is blocked to avoid generating a challan for the wrong vehicle.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if violation.video_evidence %}
+        <div class="px-10 pb-8">
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Evidence Photo</p>
+            <div class="rounded-2xl overflow-hidden border border-slate-100 shadow-sm max-w-2xl">
+                <img src="{{ violation.video_evidence.url }}" alt="Violation evidence" class="w-full object-cover">
+            </div>
+        </div>
+        {% else %}
+        <div class="px-10 pb-8">
+            <div class="flex items-center space-x-3 p-5 bg-slate-50 rounded-2xl border border-slate-100 max-w-sm">
+                <i data-lucide="image-off" class="w-5 h-5 text-slate-300"></i>
+                <span class="text-xs font-bold text-slate-400">No evidence image available.</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="px-10 py-8 border-t border-slate-100 flex flex-wrap gap-4">
+            <form method="POST" action="{% url 'admin_panel:violation_update_status' violation.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="dismissed">
+                <button type="submit"
+                    class="flex items-center space-x-2 px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-2xl text-xs font-black transition-all
+                    {% if violation.status == 'dismissed' %}opacity-50 cursor-not-allowed{% endif %}"
+                    {% if violation.status == 'dismissed' %}disabled{% endif %}>
+                    <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    <span>Dismiss</span>
+                </button>
+            </form>
+            <form method="POST" action="{% url 'admin_panel:violation_update_status' violation.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="pending">
+                <button type="submit"
+                    class="flex items-center space-x-2 px-6 py-3 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-2xl text-xs font-black transition-all">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Reset to Pending</span>
+                </button>
+            </form>
+            {% if violation.challan %}
+            <a href="{% url 'challans:detail' violation.challan.challan_number %}"
+                class="flex items-center space-x-2 px-6 py-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 rounded-2xl text-xs font-black transition-all">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>View Challan</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock admin_content %}

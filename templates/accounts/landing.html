@@ -1,0 +1,441 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Intelligent Smart Traffic Safety System{% endblock %}
+
+{% block extra_css %}
+<!-- Extra styles for Landing specific sections -->
+<style>
+    :root {
+        --primary: #4F46E5;
+        --secondary: #9333EA;
+        --accent: #06B6D4;
+        --traffic-bg: #0F172A;
+    }
+
+    .main-content {
+        min-height: auto !important;
+    }
+
+    .glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .glass-dark {
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .gradient-text {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero-bg {
+        background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.98)), url('{% static "images/hero_traffic_ai_1774671247586.png" %}');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+
+    .nav-blur {
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    .animate-bounce-slow {
+        animation: bounce 3s infinite;
+    }
+
+    @keyframes bounce {
+        0%, 100% { transform: translateY(-5%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+        50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<!-- Landing Navbar -->
+<nav class="fixed top-0 left-0 right-0 z-[60] py-4 px-6 md:px-12 transition-all duration-300 nav-blur bg-white/70 border-b border-slate-200/50">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <a href="/" class="flex items-center space-x-2">
+            <div class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                <i data-lucide="traffic-cone" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xl font-extrabold text-slate-900 tracking-tight italic">Smart<span class="text-indigo-600">Traffic</span></span>
+        </a>
+        
+        <div class="hidden md:flex items-center space-x-8 text-sm font-bold text-slate-600 uppercase tracking-widest">
+            <a href="#features" class="hover:text-indigo-600 transition-colors">Features</a>
+            <a href="#how-it-works" class="hover:text-indigo-600 transition-colors">Process</a>
+            <a href="#benefits" class="hover:text-indigo-600 transition-colors">Benefits</a>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            {% if user.is_authenticated %}
+                <a href="{% if user.profile.role == 'admin' %}{% url 'admin_panel:dashboard' %}{% else %}{% url 'user:dashboard' %}{% endif %}" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-indigo-100 italic transition-all transform hover:scale-105">Go to Dashboard</a>
+            {% else %}
+                <a href="{% url 'accounts:login' %}" class="px-5 py-2 text-xs font-black text-slate-700 hover:text-indigo-600 transition-colors uppercase tracking-widest italic">Login</a>
+                <a href="{% url 'accounts:register' %}" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-indigo-100 italic transform hover:scale-105 transition-all">Get Started</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+{% endblock navbar %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="relative min-h-screen flex items-center hero-bg overflow-hidden pt-20">
+    <!-- Animated Light Orbs -->
+    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/20 rounded-full blur-[120px] animate-pulse"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-purple-500/10 rounded-full blur-[150px] animate-pulse" style="animation-duration: 4s;"></div>
+
+    <div class="container mx-auto px-6 relative z-10">
+        <div class="flex flex-col lg:flex-row items-center gap-12">
+            <div class="lg:w-3/5 text-white" data-aos="fade-right">
+                <div class="inline-flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-full border border-white/20 text-indigo-300 text-xs font-bold uppercase tracking-widest mb-8">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+                    </span>
+                    <span>AI-Powered Traffic Safety</span>
+                </div>
+                <h1 class="text-5xl md:text-7xl font-extrabold leading-[1.1] mb-8">
+                    Smart Roads for <br/>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-indigo-300">Intelligent Cities</span>
+                </h1>
+                <p class="text-lg md:text-xl text-slate-300 mb-10 max-w-2xl leading-relaxed font-light">
+                    Our AI platform uses real-time computer vision to detect violations, protect pedestrians, and optimize traffic flow. Making every journey safer, one intersection at a time.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-5">
+                    <a href="{% url 'accounts:register' %}" class="px-8 py-5 bg-indigo-600 rounded-2xl font-bold flex items-center justify-center space-x-3 group transition-all hover:bg-indigo-700 shadow-2xl shadow-indigo-500/20">
+                        <span class="text-lg">Get Started Free</span>
+                        <i data-lucide="chevron-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                    </a>
+                    <a href="{% url 'accounts:login' %}" class="px-8 py-5 bg-white/10 hover:bg-white/20 backdrop-blur-xl rounded-2xl font-bold border border-white/10 flex items-center justify-center space-x-3 transition-all border-b-4 border-b-white/5">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 text-indigo-300"></i>
+                        <span class="text-lg">Explore Dashboard</span>
+                    </a>
+                </div>
+                
+                <div class="mt-16 flex flex-wrap items-center gap-10 text-slate-300">
+                    <div class="flex items-center space-x-4 pr-10 border-r border-white/10">
+                        <div class="text-3xl font-bold text-white">99%</div>
+                        <div class="text-[10px] font-bold uppercase tracking-widest leading-tight text-slate-400">Detection<br/>Accuracy</div>
+                    </div>
+                    <div class="flex items-center space-x-4 pr-10 border-r border-white/10">
+                        <div class="text-3xl font-bold text-white">24/7</div>
+                        <div class="text-[10px] font-bold uppercase tracking-widest leading-tight text-slate-400">Active<br/>Monitoring</div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="text-3xl font-bold text-white">< 2s</div>
+                        <div class="text-[10px] font-bold uppercase tracking-widest leading-tight text-slate-400">Response<br/>Time</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="lg:w-2/5 mt-16 lg:mt-0 relative" data-aos="fade-left" data-aos-delay="200">
+                <div class="relative">
+                    <div class="bg-gradient-to-tr from-indigo-500/30 to-purple-500/30 p-2 rounded-[2.5rem] backdrop-blur-sm border border-white/10">
+                        <img src="{% static 'images/traffic_safety_system_illustration_1774671263972.png' %}" alt="Smart Traffic UI" class="w-full h-auto rounded-[2rem] shadow-3xl">
+                    </div>
+                    
+                    <!-- Floating Indicator 1 -->
+                    <div class="absolute -bottom-8 -left-10 glass-dark p-5 rounded-3xl shadow-2xl border border-white/10 flex items-center space-x-4 animate-bounce-slow max-w-[240px]">
+                        <div class="w-12 h-12 bg-rose-500/20 rounded-2xl flex items-center justify-center text-rose-400">
+                            <i data-lucide="alert-circle"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Live Violation</p>
+                            <p class="text-white font-bold text-sm">Wrong Lane Detection</p>
+                        </div>
+                    </div>
+
+                     <!-- Floating Indicator 2 -->
+                     <div class="absolute -top-10 -right-4 glass-dark p-4 rounded-2xl shadow-2xl border border-white/10 flex items-center space-x-3 hidden md:flex">
+                        <div class="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-white font-bold text-xs">AI Core Active</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-32 bg-white relative overflow-hidden">
+    <!-- Background Decor -->
+    <div class="absolute top-0 right-0 w-1/2 h-full bg-slate-50/50 skew-x-[-12deg] translate-x-1/2"></div>
+
+    <div class="container mx-auto px-6 relative z-10">
+        <div class="text-center max-w-3xl mx-auto mb-20" data-aos="fade-up">
+            <h6 class="text-indigo-600 font-bold tracking-[0.2em] uppercase text-xs mb-4">Core Intelligence</h6>
+            <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6 leading-tight">Safety Driven by Technology</h2>
+            <p class="text-lg text-slate-500 font-light">Combining high-performance computer vision with intuitive safety management pipelines.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+            <!-- Feature Card -->
+            <div class="group p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:border-indigo-100 transition-all duration-500 hover:shadow-[0_20px_50px_rgba(79,70,229,0.1)] relative" data-aos="fade-up" data-aos-delay="100">
+                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 mb-8 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 group-hover:rotate-6 shadow-sm">
+                    <i data-lucide="monitor" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">Real-time Traffic Monitoring</h3>
+                <p class="text-slate-500 leading-relaxed font-light">Autonomous vehicle counting and classification across complex multi-lane junctions with high precision tracking.</p>
+            </div>
+
+            <!-- Feature Card -->
+            <div class="group p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:border-indigo-100 transition-all duration-500 hover:shadow-[0_20px_50px_rgba(79,70,229,0.1)] relative" data-aos="fade-up" data-aos-delay="200">
+                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 mb-8 group-hover:bg-purple-600 group-hover:text-white transition-all duration-500 group-hover:rotate-6 shadow-sm">
+                    <i data-lucide="shield-alert" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">AI Violation Detection</h3>
+                <p class="text-slate-500 leading-relaxed font-light">Instant detection of red-light jumping, helmet and seatbelt compliance, and over-speeding using YOLOv8.</p>
+            </div>
+
+            <!-- Feature Card -->
+            <div class="group p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:border-indigo-100 transition-all duration-500 hover:shadow-[0_20px_50px_rgba(79,70,229,0.1)] relative" data-aos="fade-up" data-aos-delay="300">
+                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 mb-8 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-500 group-hover:rotate-6 shadow-sm">
+                    <i data-lucide="footprints" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">Pedestrian Safety</h3>
+                <p class="text-slate-500 leading-relaxed font-light">Prioritizing human safety by monitoring crosswalks and alerting drivers about pedestrian presence in blind spots.</p>
+            </div>
+
+            <!-- Feature Card -->
+            <div class="group p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:border-indigo-100 transition-all duration-500 hover:shadow-[0_20px_50px_rgba(79,70,229,0.1)] relative" data-aos="fade-up" data-aos-delay="100">
+                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 mb-8 group-hover:bg-amber-500 group-hover:text-white transition-all duration-500 group-hover:rotate-6 shadow-sm">
+                    <i data-lucide="zap" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">Dynamic Signal Timing</h3>
+                <p class="text-slate-500 leading-relaxed font-light">Optimize traffic flow with AI that adjusts signal durations based on live congestion levels and queue lengths.</p>
+            </div>
+
+            <!-- Feature Card -->
+            <div class="group p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:border-indigo-100 transition-all duration-500 hover:shadow-[0_20px_50px_rgba(79,70,229,0.1)] relative" data-aos="fade-up" data-aos-delay="200">
+                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 mb-8 group-hover:bg-cyan-500 group-hover:text-white transition-all duration-500 group-hover:rotate-6 shadow-sm">
+                    <i data-lucide="brain-circuit" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">Driver Behavior Analysis</h3>
+                <p class="text-slate-500 leading-relaxed font-light">Profiling high-risk driving patterns to provide predictive alerts and data-driven safety workshops for habitual violators.</p>
+            </div>
+
+            <!-- Feature Card -->
+            <div class="group p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:border-indigo-100 transition-all duration-500 hover:shadow-[0_20px_50px_rgba(79,70,229,0.1)] relative" data-aos="fade-up" data-aos-delay="300">
+                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 mb-8 group-hover:bg-rose-500 group-hover:text-white transition-all duration-500 group-hover:rotate-6 shadow-sm">
+                    <i data-lucide="radio-tower" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-4">Preventive Safety Alerts</h3>
+                <p class="text-slate-500 leading-relaxed font-light">Emergency broadcasting system that notifies safety officers and emergency services within seconds of an incident.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefits Section -->
+<section id="benefits" class="py-32 bg-slate-50">
+    <div class="container mx-auto px-6">
+        <div class="flex flex-col lg:flex-row items-center gap-20">
+            <div class="lg:w-1/2" data-aos="fade-right">
+                <div class="w-16 h-1 bg-indigo-600 mb-8"></div>
+                <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-10 leading-tight">Why Our Safety System <br/> Matters Most</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl transition-all">
+                        <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 mb-6">
+                            <i data-lucide="heart" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-900 mb-3">Safer Roads</h4>
+                        <p class="text-slate-500 text-sm font-light leading-relaxed">Reducing fatal accident rates by up to 40% through proactive behavior flagging.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl transition-all">
+                        <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 mb-6">
+                            <i data-lucide="clock" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-900">Real-time Response</h4>
+                        <p class="text-slate-500 text-sm font-light leading-relaxed">Instant warnings to drivers before they commit a violation in high-risk zones.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl transition-all">
+                        <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 mb-6">
+                            <i data-lucide="file-check" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-900">Transparency</h4>
+                        <p class="text-slate-500 text-sm font-light leading-relaxed">Clear evidence-based violation tracking accessible directly by the vehicle owners.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl transition-all">
+                        <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 mb-6">
+                            <i data-lucide="person-standing" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-900">Inclusive Safety</h4>
+                        <p class="text-slate-500 text-sm font-light leading-relaxed">Guaranteeing the safety of the most vulnerable: pedestrians and cyclists.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="lg:w-1/2 relative" data-aos="zoom-in">
+                <div class="relative rounded-[3rem] overflow-hidden shadow-3xl">
+                    <img src="{% static 'images/hero_traffic_ai_1774671247586.png' %}" alt="Safety Visualization" class="w-full h-[600px] object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-indigo-900 via-indigo-900/40 to-transparent"></div>
+                    <div class="absolute bottom-0 left-0 p-12 text-white">
+                        <div class="flex items-center space-x-4 mb-6">
+                            <div class="w-12 h-12 rounded-full border-2 border-indigo-400 overflow-hidden bg-slate-200">
+                                <div class="w-full h-full bg-slate-300"></div>
+                            </div>
+                            <div>
+                                <p class="font-bold">Project Lead</p>
+                                <p class="text-indigo-300 text-xs">Smart Mobility Expert</p>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl font-bold leading-relaxed">"Our goal is zero road fatalities. AI isn't just a tool; it's the guardian of our streets."</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="py-32 bg-white relative overflow-hidden">
+    <!-- Background Circle -->
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-slate-50 rounded-full translate-y-1/2"></div>
+
+    <div class="container mx-auto px-6 relative z-10">
+        <div class="text-center max-w-2xl mx-auto mb-20" data-aos="fade-up">
+            <h6 class="text-indigo-600 font-bold tracking-[0.2em] uppercase text-xs mb-4">The Pipeline</h6>
+            <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6">How Intelligence Flow Works</h2>
+            <p class="text-slate-500 font-light">From raw video capture to actionable safety alerts in milliseconds.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 relative">
+            <!-- Connector Dots (Desktop) -->
+            <div class="hidden lg:block absolute top-12 left-0 w-full px-20">
+                <div class="w-full h-px border-t-2 border-dashed border-slate-200"></div>
+            </div>
+
+            <!-- Step item -->
+            <div class="relative text-center group" data-aos="fade-up" data-aos-delay="100">
+                <div class="w-24 h-24 bg-white rounded-3xl shadow-xl flex items-center justify-center mx-auto mb-8 border border-slate-50 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 rotate-3 group-hover:rotate-0 relative z-10">
+                    <i data-lucide="camera" class="w-10 h-10"></i>
+                    <div class="absolute -top-3 -right-3 w-8 h-8 bg-indigo-600 group-hover:bg-white group-hover:text-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-xs ring-4 ring-white shadow-lg">1</div>
+                </div>
+                <h4 class="text-xl font-bold text-slate-900 mb-3">Traffic Video Capture</h4>
+                <p class="text-slate-500 text-sm font-light px-6">High-definition feeds are captured from strategic junction cameras across the city.</p>
+            </div>
+
+            <!-- Step item -->
+            <div class="relative text-center group" data-aos="fade-up" data-aos-delay="200">
+                <div class="w-24 h-24 bg-white rounded-3xl shadow-xl flex items-center justify-center mx-auto mb-8 border border-slate-50 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 -rotate-3 group-hover:rotate-0 relative z-10">
+                    <i data-lucide="cpu" class="w-10 h-10"></i>
+                    <div class="absolute -top-3 -right-3 w-8 h-8 bg-indigo-600 group-hover:bg-white group-hover:text-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-xs ring-4 ring-white shadow-lg">2</div>
+                </div>
+                <h4 class="text-xl font-bold text-slate-900 mb-3">AI Engine Processing</h4>
+                <p class="text-slate-500 text-sm font-light px-6">Deep learning models perform frame-by-frame object detection and tracking in real-time.</p>
+            </div>
+
+            <!-- Step item -->
+            <div class="relative text-center group" data-aos="fade-up" data-aos-delay="300">
+                <div class="w-24 h-24 bg-white rounded-3xl shadow-xl flex items-center justify-center mx-auto mb-8 border border-slate-50 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 rotate-6 group-hover:rotate-0 relative z-10">
+                    <i data-lucide="zap" class="w-10 h-10"></i>
+                    <div class="absolute -top-3 -right-3 w-8 h-8 bg-indigo-600 group-hover:bg-white group-hover:text-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-xs ring-4 ring-white shadow-lg">3</div>
+                </div>
+                <h4 class="text-xl font-bold text-slate-900 mb-3">Violation Discovery</h4>
+                <p class="text-slate-500 text-sm font-light px-6">Rules-based logic identifies behavioral anomalies and traffic rule contraventions.</p>
+            </div>
+
+            <!-- Step item -->
+            <div class="relative text-center group" data-aos="fade-up" data-aos-delay="400">
+                <div class="w-24 h-24 bg-white rounded-3xl shadow-xl flex items-center justify-center mx-auto mb-8 border border-slate-50 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 -rotate-12 group-hover:rotate-0 relative z-10">
+                    <i data-lucide="shield-check" class="w-10 h-10"></i>
+                    <div class="absolute -top-3 -right-3 w-8 h-8 bg-indigo-600 group-hover:bg-white group-hover:text-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-xs ring-4 ring-white shadow-lg">4</div>
+                </div>
+                <h4 class="text-xl font-bold text-slate-900 mb-3">Safety Actions</h4>
+                <p class="text-slate-500 text-sm font-light px-6">Automated alerts, digital challan issuance, and historical data logging for authorities.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Final CTA Section -->
+<section class="py-40 bg-white">
+    <div class="container mx-auto px-6">
+        <div class="bg-indigo-600 rounded-[4rem] p-12 md:p-24 text-center relative overflow-hidden shadow-4xl">
+            <!-- Ambient Backdrop -->
+            <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-white opacity-5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
+            <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-400 opacity-10 rounded-full translate-y-1/2 -translate-x-1/2 blur-[100px]"></div>
+
+            <div class="relative z-10 max-w-4xl mx-auto" data-aos="zoom-in">
+                <h2 class="text-4xl md:text-6xl font-extrabold text-white mb-8 leading-tight">Join the Smart Traffic Safety System</h2>
+                <p class="text-xl text-indigo-100 mb-12 font-light leading-relaxed">Redefining urban road safety through artificial intelligence. Be part of the change for a safer, smarter city.</p>
+                
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-8">
+                    <a href="{% url 'accounts:register' %}" class="w-full sm:w-auto px-12 py-6 bg-white text-indigo-700 rounded-3xl font-extrabold text-xl hover:bg-slate-50 transition-all flex items-center justify-center space-x-4 shadow-2xl">
+                        <span>Register Now</span>
+                        <i data-lucide="user-plus-2" class="w-6 h-6"></i>
+                    </a>
+                    <a href="{% url 'accounts:login' %}" class="w-full sm:w-auto px-12 py-6 bg-indigo-500 text-white border-2 border-indigo-400/50 rounded-3xl font-extrabold text-xl hover:bg-indigo-400 transition-all flex items-center justify-center space-x-4">
+                        <span>Sign In</span>
+                        <i data-lucide="log-in" class="w-6 h-6"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    // Navbar Scroll Effect
+    window.addEventListener('scroll', () => {
+        const nav = document.querySelector('nav');
+        if (window.scrollY > 20) {
+            nav.classList.add('shadow-[0_10px_40px_rgba(0,0,0,0.05)]', 'bg-white/95', 'py-3');
+            nav.classList.remove('bg-white/70', 'py-4');
+        } else {
+            nav.classList.remove('shadow-[0_10px_40px_rgba(0,0,0,0.05)]', 'bg-white/95', 'py-3');
+            nav.classList.add('bg-white/70', 'py-4');
+        }
+    });
+
+    // Smooth Scrolling
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+</script>
+{% endblock %}

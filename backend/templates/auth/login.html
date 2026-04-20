@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}System Access | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<section class="min-h-screen flex items-center justify-center relative overflow-hidden bg-dark px-4 py-20">
+    <!-- Animated Background Elements -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-20">
+        <div class="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px] animate-pulse"></div>
+        <div class="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-secondary/20 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s;"></div>
+    </div>
+
+    <!-- Login Container -->
+    <div class="w-full max-w-md relative z-10 animate-fade-in-up">
+        <!-- Branding Header -->
+        <div class="text-center mb-10">
+            <div class="inline-flex p-4 rounded-3xl bg-primary/10 border border-primary/20 shadow-2xl shadow-primary/20 mb-6 group hover:scale-110 transition-transform">
+                <i data-lucide="shield-check" class="w-10 h-10 text-primary-light"></i>
+            </div>
+            <h1 class="text-3xl font-display font-black text-white tracking-tighter uppercase mb-2">Security Clearance</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-[0.3em]">TrafficSafety AI Node Authorization</p>
+        </div>
+
+        <!-- Glassmorphism Card -->
+        <div class="glass-card p-10 rounded-[2.5rem] border border-white/10 shadow-2xl relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50"></div>
+            
+            {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                <div class="p-4 rounded-2xl bg-red-400/10 border border-red-400/20 text-red-400 text-xs font-bold flex items-center">
+                    <i data-lucide="alert-circle" class="w-4 h-4 mr-3"></i>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form action="{% url 'accounts:login' %}" method="POST" class="space-y-6">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+
+                <!-- Input Group: Email -->
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Authentication ID (Email)</label>
+                    <div class="relative group">
+                        <div class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-primary-light">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </div>
+                        <input type="email" name="email" required placeholder="operator@trafficsafety.ai" 
+                            class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-sm text-white placeholder:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-mono">
+                    </div>
+                </div>
+
+                <!-- Input Group: Password -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center px-1">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest text">Access Key</label>
+                        <a href="#" class="text-[10px] font-bold text-primary-light uppercase tracking-widest hover:underline">Reset Key</a>
+                    </div>
+                    <div class="relative group">
+                        <div class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-primary-light">
+                            <i data-lucide="key" class="w-4 h-4"></i>
+                        </div>
+                        <input type="password" name="password" required placeholder="••••••••••••" 
+                            class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-sm text-white placeholder:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-mono">
+                    </div>
+                </div>
+
+                <!-- Options -->
+                <div class="flex items-center px-1">
+                    <label class="flex items-center cursor-pointer group">
+                        <input type="checkbox" name="remember" class="hidden peer">
+                        <div class="w-5 h-5 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center transition-all peer-checked:bg-primary/20 peer-checked:border-primary/50">
+                            <i data-lucide="check" class="w-3 h-3 text-primary-light opacity-0 peer-checked:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-3 group-hover:text-slate-400 transition-colors">Persist Session for 30 cycles</span>
+                    </label>
+                </div>
+
+                <!-- Action Button -->
+                <button type="submit" class="w-full py-5 bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white rounded-2xl text-xs font-black uppercase tracking-[0.3em] transition-all shadow-xl shadow-primary/20 active:scale-95 flex items-center justify-center group overflow-hidden relative">
+                    <span class="relative z-10 flex items-center">
+                        Initialize Connection
+                        <i data-lucide="zap" class="w-3 h-3 ml-2 group-hover:animate-bounce"></i>
+                    </span>
+                    <div class="absolute top-0 -left-full w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:left-full transition-all duration-[1000ms]"></div>
+                </button>
+            </form>
+
+            <div class="mt-10 text-center">
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                    No registry found? 
+                    <a href="{% url 'accounts:register' %}" class="text-primary-light hover:text-white transition-colors ml-2 font-black">Register New Node</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer Note -->
+        <p class="mt-8 text-center text-[9px] font-mono text-slate-700 leading-relaxed uppercase tracking-[0.2em] max-w-xs mx-auto">
+            This terminal is monitored. Unauthorized access attempts will be logged and reported to Federal Traffic Command.
+        </p>
+    </div>
+</section>
+{% endblock %}
+

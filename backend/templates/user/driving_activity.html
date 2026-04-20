@@ -1,0 +1,92 @@
+{% extends "user/base_user.html" %}
+
+{% block dashboard_content %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+    <!-- Filters Side -->
+    <aside class="space-y-6">
+        <div class="stat-card">
+            <h4 class="text-sm font-bold text-slate-900 mb-4">Filter Activity</h4>
+            <div class="space-y-4">
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" checked class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-600">
+                    <span class="text-sm text-slate-600 font-medium">Safe Driving</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" checked class="w-4 h-4 text-amber-600 border-slate-300 rounded focus:ring-amber-600">
+                    <span class="text-sm text-slate-600 font-medium">Warning Events</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" checked class="w-4 h-4 text-rose-600 border-slate-300 rounded focus:ring-rose-600">
+                    <span class="text-sm text-slate-600 font-medium">Violations</span>
+                </div>
+            </div>
+            <button class="w-full mt-6 py-2 bg-slate-900 text-white rounded-lg font-bold text-sm">Apply Filters</button>
+        </div>
+
+        <div class="stat-card bg-indigo-600 text-white border-none">
+            <i data-lucide="map-pin" class="w-8 h-8 mb-4 opacity-50"></i>
+            <h4 class="text-lg font-display font-bold mb-2">Location Awareness</h4>
+            <p class="text-sm text-indigo-100 italic">"The system tracks junctions where you consistently drive safer than average."</p>
+        </div>
+    </aside>
+
+    <!-- Activity Feed (Main) -->
+    <div class="lg:col-span-3 space-y-6">
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-xl font-display font-bold text-slate-900">Activity Timeline</h3>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Live Feed Updates Every 5min</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                {% for event in events %}
+                <div class="flex gap-6 items-start step-indicator animate-fade-in-up" style="animation-delay: {{ forloop.counter0 }}s">
+                    <div class="step-dot {% if event.type == 'Violation' %}bg-rose-500{% elif event.type == 'Alert' %}bg-amber-500{% else %}bg-emerald-500{% endif %}"></div>
+                    
+                    <div class="flex-grow bg-slate-50 p-6 rounded-2xl border border-slate-100 hover:border-indigo-200 transition-colors">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    {{ event.event_type }} 
+                                    {% if event.type == 'Violation' %}
+                                    <span class="status-badge status-danger">Violation</span>
+                                    {% elif event.type == 'Alert' %}
+                                    <span class="status-badge status-warning">Warning</span>
+                                    {% else %}
+                                    <span class="status-badge status-safe">Safe</span>
+                                    {% endif %}
+                                </h4>
+                                <p class="text-sm text-slate-600 flex items-center gap-1.5 mt-1">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                    {{ event.location }}
+                                </p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-bold text-slate-900">{{ event.timestamp|date:"H:i" }}</p>
+                                <p class="text-xs text-slate-400">{{ event.timestamp|date:"d M, Y" }}</p>
+                            </div>
+                        </div>
+                        {% if event.message %}
+                        <p class="text-sm text-slate-500 italic mt-3 bg-white p-3 rounded-lg border border-slate-200/50">
+                            {{ event.message }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-24 text-center">
+                    <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-slate-100">
+                        <i data-lucide="activity" class="w-10 h-10 text-slate-200"></i>
+                    </div>
+                    <h4 class="text-xl font-display font-medium text-slate-900 mb-2">No driving sessions logged</h4>
+                    <p class="text-slate-400 max-w-sm mx-auto">Your activity will appear here once the AI engine detects your vehicle on monitored junctions.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

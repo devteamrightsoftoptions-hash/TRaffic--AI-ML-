@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}System Features | Traffic Safety AI{% endblock %}
+
+{% block content %}
+<section class="py-5 bg-dark text-white text-center">
+    <div class="container py-4">
+        <h1 class="display-4 fw-bold mb-4">Powerful Features</h1>
+        <p class="lead text-white-50 px-md-5">Comprehensive traffic analysis and safety monitoring tools.</p>
+    </div>
+</section>
+
+<section class="py-5 bg-white">
+    <div class="container py-5">
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="p-4 border rounded shadow-sm bg-light h-100">
+                    <i class="fa-solid fa-car text-primary fs-1 mb-4"></i>
+                    <h5 class="fw-bold">Vehicle Detection</h5>
+                    <p class="text-muted small">Real-time object detection of cars, trucks, and motorcycles using
+                        YOLOv8.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-4 border rounded shadow-sm bg-light h-100">
+                    <i class="fa-solid fa-person-walking text-primary fs-1 mb-4"></i>
+                    <h5 class="fw-bold">Pedestrian Detection</h5>
+                    <p class="text-muted small">Monitoring pedestrian activity and safety near high-risk crossings.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-4 border rounded shadow-sm bg-light h-100">
+                    <i class="fa-solid fa-traffic-light text-primary fs-1 mb-4"></i>
+                    <h5 class="fw-bold">Signal Monitoring</h5>
+                    <p class="text-muted small">Automated red-light violation detection with traffic signal state
+                        classification.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-4 border rounded shadow-sm bg-light h-100">
+                    <i class="fa-solid fa-circle-exclamation text-primary fs-1 mb-4"></i>
+                    <h5 class="fw-bold">Near-Miss Detection</h5>
+                    <p class="text-muted small">Pre-collision alerts using IoU and velocity analysis to prevent
+                        accidents before they happen.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-4 border rounded shadow-sm bg-light h-100">
+                    <i class="fa-solid fa-fire text-primary fs-1 mb-4"></i>
+                    <h5 class="fw-bold">Safety Heatmaps</h5>
+                    <p class="text-muted small">Spatial visualization of high-risk accident-prone areas in the city.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-4 border rounded shadow-sm bg-light h-100">
+                    <i class="fa-solid fa-address-card text-primary fs-1 mb-4"></i>
+                    <h5 class="fw-bold">Blacklist Management</h5>
+                    <p class="text-muted small">Automated tracking of repeat offenders and dangerous driving behaviors.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

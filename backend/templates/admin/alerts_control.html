@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts Control | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Alerts And Notification Control</h1>
+                    <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Priority filtering, warning acknowledgement, and near-miss alert review</p>
+                </div>
+                <button id="sound-alert-toggle" type="button" class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-[10px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all">
+                    Enable Sound Alerts
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Critical</p><span class="text-3xl font-display font-bold text-white">{{ summary.critical }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Warning Level</p><span class="text-3xl font-display font-bold text-white">{{ summary.warning }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Acknowledged Warnings</p><span class="text-3xl font-display font-bold text-white">{{ summary.acknowledged }}</span></div>
+            </section>
+
+            <section class="glass-card p-6 rounded-2xl border border-white/5">
+                <form method="get" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Priority</label>
+                        <select name="priority" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                            <option value="">All</option>
+                            <option value="CRITICAL" {% if priority_filter == 'CRITICAL' %}selected{% endif %}>Critical</option>
+                            <option value="HIGH" {% if priority_filter == 'HIGH' %}selected{% endif %}>High</option>
+                            <option value="WARNING" {% if priority_filter == 'WARNING' %}selected{% endif %}>Warning</option>
+                            <option value="CAUTION" {% if priority_filter == 'CAUTION' %}selected{% endif %}>Caution</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Warning Acknowledgement</label>
+                        <select name="acknowledged" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                            <option value="">All warnings</option>
+                            <option value="false" {% if show_acknowledged == 'false' %}selected{% endif %}>Only unacknowledged</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button class="w-full px-4 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Apply Filters</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="space-y-4">
+                {% for alert in alerts %}
+                <div class="glass-card rounded-2xl border border-white/5 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if alert.priority == 'CRITICAL' %}bg-red-500/10 text-red-300 border border-red-500/20{% elif alert.priority == 'HIGH' or alert.priority == 'WARNING' %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% else %}bg-white/5 text-slate-300 border border-white/10{% endif %}">
+                                {{ alert.priority }}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">
+                                {{ alert.kind|cut:"_" }}
+                            </span>
+                        </div>
+                        <h2 class="text-sm font-bold text-white">{{ alert.title }}</h2>
+                        <p class="text-xs text-slate-400 mt-2">{{ alert.message }}</p>
+                        <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-3">{{ alert.location }} • {{ alert.timestamp|date:"Y-m-d H:i:s" }}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        {% if alert.kind == 'warning' %}
+                            {% if alert.acknowledged %}
+                            <span class="px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-[10px] font-bold uppercase tracking-widest">Acknowledged</span>
+                            {% else %}
+                            <form method="post" action="{% url 'dashboard:acknowledge_warning' alert.id %}">
+                                {% csrf_token %}
+                                <button class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Acknowledge</button>
+                            </form>
+                            {% endif %}
+                        {% else %}
+                        <span class="px-3 py-2 rounded-xl bg-white/5 text-slate-300 border border-white/10 text-[10px] font-bold uppercase tracking-widest">Near-miss log</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card rounded-2xl border border-white/5 py-20 text-center text-slate-500">No alerts matched the current filters.</div>
+                {% endfor %}
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (() => {
+        const criticalCount = Number('{{ summary.critical|default:0 }}');
+        const toggle = document.getElementById('sound-alert-toggle');
+        let audioContext = null;
+
+        function beep() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.value = 880;
+            gain.gain.value = 0.05;
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.15);
+        }
+
+        if (toggle) {
+            toggle.addEventListener('click', async () => {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+                beep();
+                toggle.textContent = 'Sound Alerts Enabled';
+            });
+        }
+
+        if (criticalCount > 0 && toggle) {
+            toggle.classList.add('border-red-500/20', 'text-red-300');
+        }
+    })();
+</script>
+{% endblock %}

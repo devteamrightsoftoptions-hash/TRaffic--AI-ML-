@@ -1,0 +1,16 @@
+Django==4.2.7
+Pillow==10.1.0
+ultralytics==8.3.62
+opencv-python==4.10.0.84
+numpy==1.26.2
+reportlab==4.0.7
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+django-cors-headers==4.3.1
+whitenoise==6.6.0
+python-decouple==3.8
+channels==4.0.0
+easyocr==1.7.1
+faiss-cpu==1.7.4
+paddlepaddle>=3.3.1
+paddleocr>=3.4.0

@@ -1,0 +1,474 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Processing Results{% endblock %}
+{% block header_title %}Processing Results{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Recorded Video Results For Upload #{{ upload.id }}</h1>
+            <p id="resultsNotes" class="mt-2 max-w-3xl text-sm text-slate-500">{{ upload.processing_notes|default:"This page shows the real stored results for the selected recorded video upload." }}</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <div class="rounded-[2rem] border border-slate-100 bg-white px-6 py-4 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Results Refresh</p>
+                <p class="mt-2 text-sm font-black text-slate-900">Updates every 5 seconds</p>
+            </div>
+            <a href="{% url 'detection:results_index' %}" class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                <i data-lucide="list" class="h-4 w-4"></i>
+                <span>All Results</span>
+            </a>
+            <a href="{% url 'admin_panel:upload' %}" class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>Upload Another Video</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Frames</p>
+            <p id="resultsSummaryFrames" class="mt-2 text-3xl font-black text-slate-900">{{ summary.total_frames }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Vehicles</p>
+            <p id="resultsSummaryVehicles" class="mt-2 text-3xl font-black text-slate-900">{{ summary.vehicles_detected }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pedestrians</p>
+            <p id="resultsSummaryPedestrians" class="mt-2 text-3xl font-black text-slate-900">{{ summary.pedestrians_detected }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violations</p>
+            <p id="resultsSummaryViolations" class="mt-2 text-3xl font-black text-slate-900">{{ summary.violations_detected }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Near Misses</p>
+            <p id="resultsSummaryNearMisses" class="mt-2 text-3xl font-black text-slate-900">{{ summary.near_miss_count }}</p>
+        </div>
+        <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Signal Adjustments</p>
+            <p id="resultsSummaryAdjustments" class="mt-2 text-3xl font-black text-slate-900">{{ summary.signal_adjustments }}</p>
+        </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.45fr,1fr]">
+        <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Processed Frame Preview</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">Latest Stored Frame From This Upload</h3>
+            </div>
+            <div class="p-6">
+                <div class="overflow-hidden rounded-[1.5rem] border border-slate-100 bg-slate-950">
+                    <img id="resultsPreviewFrame" src="{% if preview_image_url %}{{ preview_image_url }}{% endif %}" alt="Latest processed frame" class="h-[24rem] w-full object-contain {% if not preview_image_url %}hidden{% endif %}">
+                    <div id="resultsPreviewPlaceholder" class="{% if preview_image_url %}hidden{% else %}flex{% endif %} h-[24rem] items-center justify-center px-8 text-center text-sm font-semibold text-slate-400">
+                        The processed frame preview will appear here as soon as the analyzer stores a preview image.
+                    </div>
+                </div>
+                <div class="mt-4 grid gap-4 md:grid-cols-3">
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Current Frame</p>
+                        <p id="resultsCurrentFrame" class="mt-2 text-2xl font-black text-slate-900">{{ current_frame }}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Signal</p>
+                        <p id="resultsCurrentSignal" class="mt-2 text-2xl font-black text-slate-900">{{ signal_state|default:"unknown"|upper }}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Preview Progress</p>
+                        <p id="resultsPreviewProgress" class="mt-2 text-2xl font-black text-slate-900">{{ progress_percent }}%</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="space-y-6">
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violations In Latest Frame</p>
+                <div id="resultsCurrentFrameEvents" class="mt-4 space-y-3">
+                    {% if current_frame_events %}
+                    {% for event in current_frame_events %}
+                    <div class="rounded-2xl border border-slate-100 p-4">
+                        <div class="flex items-center justify-between gap-4">
+                            <strong class="text-sm text-slate-900">{{ event.type|upper }}</strong>
+                            <span class="text-xs font-semibold text-slate-500">Frame {{ event.frame_number }}</span>
+                        </div>
+                        <p class="mt-2 text-sm font-black text-slate-900">{{ event.plate_number }}</p>
+                        <p class="mt-2 text-sm text-slate-600">{{ event.description }}</p>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-sm font-semibold text-slate-500">No violation was recorded in the latest processed frame.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Recent Frame Events</p>
+                <div id="resultsRecentFrameViolations" class="mt-4 space-y-3">
+                    {% if recent_violations %}
+                    {% for item in recent_violations %}
+                    <div class="rounded-2xl bg-slate-50 p-4">
+                        <div class="flex items-center justify-between gap-4">
+                            <strong class="text-sm text-slate-900">{{ item.type }}</strong>
+                            <span class="text-xs font-semibold text-slate-500">Frame {{ item.frame_number }}</span>
+                        </div>
+                        <p class="mt-2 text-sm font-black text-slate-900">{{ item.vehicle }}</p>
+                        <p class="mt-2 text-xs text-slate-500">{{ item.status_label }}{% if item.challan_number %} | {{ item.challan_number }}{% endif %}</p>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-sm font-semibold text-slate-500">Stored violation events will appear here as soon as the upload records them.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.2fr,1fr]">
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Upload Details</p>
+                    <h3 class="mt-2 text-xl font-black text-slate-900">Processing Context</h3>
+                </div>
+                <span id="resultsStatusBadge" class="rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-widest {% if upload.status == 'completed' %}bg-emerald-50 text-emerald-600{% elif upload.status == 'failed' %}bg-rose-50 text-rose-600{% elif upload.status == 'processing' %}bg-indigo-50 text-indigo-600{% else %}bg-slate-100 text-slate-600{% endif %}">
+                    {{ upload.get_status_display }}
+                </span>
+            </div>
+
+            <div class="mt-6 space-y-4 text-sm text-slate-600">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Junction</span>
+                    <span id="resultsUploadJunction" class="text-right">{{ upload.junction.name|default:"Not assigned" }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Location</span>
+                    <span id="resultsUploadLocation" class="text-right">{{ upload.junction.location|default:"Not available" }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <span class="font-black text-slate-900">Uploaded By</span>
+                    <span id="resultsUploadBy" class="text-right">{{ upload.uploaded_by.username }}</span>
+                </div>
+                <div class="flex items-start justify-between gap-4">
+                    <span class="font-black text-slate-900">Uploaded At</span>
+                    <span id="resultsUploadAt" class="text-right">{{ upload.upload_date|date:"d M Y H:i" }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Result Workflow</p>
+            <div class="mt-5 space-y-3 text-sm text-slate-600">
+                <div class="rounded-2xl bg-slate-50 p-4">`Pending` or `Processing` means the upload is still being analyzed and this page may continue to update.</div>
+                <div class="rounded-2xl bg-slate-50 p-4">Detected violations shown here are the real stored records linked to this upload.</div>
+                <div class="rounded-2xl bg-slate-50 p-4">Once confirmed from the admin violations page, those violations generate challans automatically.</div>
+                <div class="rounded-2xl bg-slate-50 p-4">Near misses and signal logs here are pulled from the actual analytics tables for this upload or junction.</div>
+            </div>
+        </section>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.5fr,1fr]">
+        <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Detected Violations</p>
+                <h3 class="mt-2 text-lg font-black text-slate-900">Evidence Logged For This Upload</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left">
+                    <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        <tr>
+                            <th class="px-6 py-4">Vehicle</th>
+                            <th class="px-6 py-4">Violation</th>
+                            <th class="px-6 py-4">Status</th>
+                            <th class="px-6 py-4">Confidence</th>
+                            <th class="px-6 py-4">Frame</th>
+                            <th class="px-6 py-4">Challan</th>
+                            <th class="px-6 py-4">Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsViolationsBody" class="divide-y divide-slate-100">
+                        {% for violation in violations %}
+                        <tr class="hover:bg-slate-50/80">
+                            <td class="px-6 py-4 font-black text-slate-900">{{ violation.vehicle.plate_number }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ violation.get_violation_type_display }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ violation.get_status_display }}</td>
+                            <td class="px-6 py-4 text-sm font-black text-slate-900">{{ violation.confidence_score|floatformat:2 }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{{ violation.frame_number }}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">{% if violation.status == 'confirmed' %}{{ violation.challan.challan_number }}{% else %}Not generated{% endif %}</td>
+                            <td class="px-6 py-4 text-sm text-slate-700">
+                                {% if violation.video_evidence %}
+                                <a href="{{ violation.video_evidence.url }}" target="_blank" class="font-black text-indigo-600 hover:text-indigo-500">Snapshot</a>
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No violations found for this upload.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="space-y-6">
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Near-Miss Incidents</p>
+                <div id="resultsNearMisses" class="mt-4 space-y-3">
+                    {% for item in near_misses %}
+                    <div class="rounded-2xl border border-slate-100 p-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <strong class="text-slate-900">{{ item.get_severity_display }}</strong>
+                            <span class="text-xs text-slate-500">{{ item.timestamp|date:"d M Y H:i" }}</span>
+                        </div>
+                        <p class="mt-2 text-xs text-slate-500">{{ item.vehicles_involved|default:"Vehicle details not recorded" }}</p>
+                        <p class="mt-2 text-sm text-slate-600">{{ item.description|default:"No description available." }}</p>
+                    </div>
+                    {% empty %}
+                    <p class="text-sm font-semibold text-slate-500">No near-miss incidents captured for this upload.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Signal Adjustment Logs</p>
+                <div id="resultsSignalLogs" class="mt-4 space-y-3">
+                    {% for log in signal_logs %}
+                    <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                        <span>{{ log.pedestrian_count }} pedestrians</span>
+                        <strong>+{{ log.adjustment_seconds }} s</strong>
+                    </div>
+                    {% empty %}
+                    <p class="text-sm font-semibold text-slate-500">No signal adjustments were required.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-5">
+            <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Pedestrian Density Samples</p>
+            <h3 class="mt-2 text-lg font-black text-slate-900">Recent Logs For This Junction</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left">
+                <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    <tr>
+                        <th class="px-6 py-4">Timestamp</th>
+                        <th class="px-6 py-4">Pedestrian Count</th>
+                        <th class="px-6 py-4">Signal Adjusted</th>
+                        <th class="px-6 py-4">Original Timing</th>
+                        <th class="px-6 py-4">Adjusted Timing</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsDensityLogsBody" class="divide-y divide-slate-100">
+                    {% for log in density_logs %}
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ log.timestamp|date:"d M Y H:i" }}</td>
+                        <td class="px-6 py-4 text-sm font-black text-slate-900">{{ log.pedestrian_count }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ log.signal_adjusted|yesno:"Yes,No" }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ log.original_timing }} s</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">{{ log.adjusted_timing }} s</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No pedestrian density logs recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+function uploadStatusBadgeClasses(status) {
+    if (status === 'completed') return 'bg-emerald-50 text-emerald-600';
+    if (status === 'failed') return 'bg-rose-50 text-rose-600';
+    if (status === 'processing') return 'bg-indigo-50 text-indigo-600';
+    return 'bg-slate-100 text-slate-600';
+}
+
+function violationStatusBadge(status, label) {
+    let classes = 'bg-indigo-50 text-indigo-600';
+    if (status === 'confirmed') classes = 'bg-emerald-50 text-emerald-600';
+    else if (status === 'dismissed') classes = 'bg-slate-100 text-slate-600';
+    else if (status === 'disputed') classes = 'bg-amber-50 text-amber-600';
+    return `<span class="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${classes}">${label}</span>`;
+}
+
+function renderResultsSummary(summary, upload) {
+    document.getElementById('resultsSummaryFrames').textContent = summary.total_frames;
+    document.getElementById('resultsSummaryVehicles').textContent = summary.vehicles_detected;
+    document.getElementById('resultsSummaryPedestrians').textContent = summary.pedestrians_detected;
+    document.getElementById('resultsSummaryViolations').textContent = summary.violations_detected;
+    document.getElementById('resultsSummaryNearMisses').textContent = summary.near_miss_count;
+    document.getElementById('resultsSummaryAdjustments').textContent = summary.signal_adjustments;
+    document.getElementById('resultsNotes').textContent = upload.notes || 'This page shows the real stored results for the selected recorded video upload.';
+    document.getElementById('resultsUploadJunction').textContent = upload.junction;
+    document.getElementById('resultsUploadLocation').textContent = upload.location;
+    document.getElementById('resultsUploadBy').textContent = upload.uploaded_by;
+    document.getElementById('resultsUploadAt').textContent = upload.uploaded_at;
+
+    const statusBadge = document.getElementById('resultsStatusBadge');
+    statusBadge.textContent = upload.status_label;
+    statusBadge.className = `rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-widest ${uploadStatusBadgeClasses(upload.status)}`;
+}
+
+function renderResultsPreview(previewUrl, currentFrame, signalState, progressPercent) {
+    const image = document.getElementById('resultsPreviewFrame');
+    const placeholder = document.getElementById('resultsPreviewPlaceholder');
+    if (previewUrl) {
+        image.src = previewUrl;
+        image.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+    } else {
+        image.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+    }
+    document.getElementById('resultsCurrentFrame').textContent = currentFrame || 0;
+    document.getElementById('resultsCurrentSignal').textContent = (signalState || 'unknown').toUpperCase();
+    document.getElementById('resultsPreviewProgress').textContent = `${progressPercent || 0}%`;
+}
+
+function renderCurrentFrameEvents(events) {
+    const container = document.getElementById('resultsCurrentFrameEvents');
+    if (!events.length) {
+        container.innerHTML = '<p class="text-sm font-semibold text-slate-500">No violation was recorded in the latest processed frame.</p>';
+        return;
+    }
+
+    container.innerHTML = events.map((event) => `
+        <div class="rounded-2xl border border-slate-100 p-4">
+            <div class="flex items-center justify-between gap-4">
+                <strong class="text-sm text-slate-900">${event.type.toUpperCase()}</strong>
+                <span class="text-xs font-semibold text-slate-500">Frame ${event.frame_number}</span>
+            </div>
+            <p class="mt-2 text-sm font-black text-slate-900">${event.plate_number}</p>
+            <p class="mt-2 text-sm text-slate-600">${event.description}</p>
+        </div>
+    `).join('');
+}
+
+function renderRecentFrameViolations(rows) {
+    const container = document.getElementById('resultsRecentFrameViolations');
+    if (!rows.length) {
+        container.innerHTML = '<p class="text-sm font-semibold text-slate-500">Stored violation events will appear here as soon as the upload records them.</p>';
+        return;
+    }
+
+    container.innerHTML = rows.map((row) => `
+        <div class="rounded-2xl bg-slate-50 p-4">
+            <div class="flex items-center justify-between gap-4">
+                <strong class="text-sm text-slate-900">${row.type}</strong>
+                <span class="text-xs font-semibold text-slate-500">Frame ${row.frame_number}</span>
+            </div>
+            <p class="mt-2 text-sm font-black text-slate-900">${row.vehicle}</p>
+            <p class="mt-2 text-xs text-slate-500">${row.status_label}${row.challan_number ? ` | ${row.challan_number}` : ''}</p>
+        </div>
+    `).join('');
+}
+
+function renderViolations(rows) {
+    const tbody = document.getElementById('resultsViolationsBody');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No violations found for this upload.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 font-black text-slate-900">${row.vehicle}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.type}</td>
+            <td class="px-6 py-4">${violationStatusBadge(row.status, row.status_label)}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.confidence.toFixed(2)}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.frame_number}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.challan_number || 'Not generated'}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.evidence_url ? `<a href="${row.evidence_url}" target="_blank" class="font-black text-indigo-600 hover:text-indigo-500">Snapshot</a>` : 'N/A'}</td>
+        </tr>
+    `).join('');
+}
+
+function renderNearMisses(rows) {
+    const container = document.getElementById('resultsNearMisses');
+    if (!rows.length) {
+        container.innerHTML = '<p class="text-sm font-semibold text-slate-500">No near-miss incidents captured for this upload.</p>';
+        return;
+    }
+
+    container.innerHTML = rows.map((row) => `
+        <div class="rounded-2xl border border-slate-100 p-4">
+            <div class="flex items-start justify-between gap-4">
+                <strong class="text-slate-900">${row.severity}</strong>
+                <span class="text-xs text-slate-500">${row.timestamp}</span>
+            </div>
+            <p class="mt-2 text-xs text-slate-500">${row.vehicles_involved || 'Vehicle details not recorded'}</p>
+            <p class="mt-2 text-sm text-slate-600">${row.description || 'No description available.'}</p>
+        </div>
+    `).join('');
+}
+
+function renderSignalLogs(rows) {
+    const container = document.getElementById('resultsSignalLogs');
+    if (!rows.length) {
+        container.innerHTML = '<p class="text-sm font-semibold text-slate-500">No signal adjustments were required.</p>';
+        return;
+    }
+
+    container.innerHTML = rows.map((row) => `
+        <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+            <span>${row.pedestrian_count} pedestrians</span>
+            <strong>+${row.adjustment_seconds} s</strong>
+        </div>
+    `).join('');
+}
+
+function renderDensityLogs(rows) {
+    const tbody = document.getElementById('resultsDensityLogsBody');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-12 text-center text-sm font-semibold text-slate-500">No pedestrian density logs recorded yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 text-sm text-slate-700">${row.timestamp}</td>
+            <td class="px-6 py-4 text-sm font-black text-slate-900">${row.pedestrian_count}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.signal_adjusted ? 'Yes' : 'No'}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.original_timing} s</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${row.adjusted_timing} s</td>
+        </tr>
+    `).join('');
+}
+
+async function refreshResultsDetail() {
+    try {
+        const response = await fetch('{% url "detection:results_live" upload.id %}');
+        const data = await response.json();
+        renderResultsSummary(data.summary, data.upload);
+        renderResultsPreview(data.preview_image_url || '', data.current_frame || 0, data.signal_state || 'unknown', data.progress_percent || 0);
+        renderCurrentFrameEvents(data.current_frame_events || []);
+        renderRecentFrameViolations(data.recent_violations || []);
+        renderViolations(data.violations || []);
+        renderNearMisses(data.near_misses || []);
+        renderSignalLogs(data.signal_logs || []);
+        renderDensityLogs(data.density_logs || []);
+    } catch (error) {
+        console.error('Unable to refresh processing results.', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    refreshResultsDetail();
+    setInterval(refreshResultsDetail, 5000);
+});
+</script>
+{% endblock extra_js %}

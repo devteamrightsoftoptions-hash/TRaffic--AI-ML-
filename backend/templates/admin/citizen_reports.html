@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Reports | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Citizen Reports</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Authority review queue for reports submitted by citizens</p>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Visible Reports</p><span class="text-3xl font-display font-bold text-white">{{ report_count }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Pending</p><span class="text-3xl font-display font-bold text-amber-300">{{ pending_report_count }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Under Review</p><span class="text-3xl font-display font-bold text-primary-light">{{ under_review_count }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Resolved / Rejected</p><span class="text-3xl font-display font-bold text-white">{{ resolved_report_count }} / <span class="text-red-300">{{ rejected_report_count }}</span></span></div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                        <h2 class="text-xs font-bold text-white uppercase tracking-widest">Citizen Incident Queue</h2>
+                        <p class="text-sm text-slate-400 mt-2">Each row can be moved from `PENDING` to `UNDER REVIEW`, `RESOLVED`, or `REJECTED` directly from this page.</p>
+                    </div>
+                    <form method="get" class="flex items-center gap-3">
+                        <select name="status" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/40">
+                            <option value="">All Statuses</option>
+                            {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if active_status_filter == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">Filter</button>
+                    </form>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm align-top">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10">
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Report</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Reported By</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Location</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Details</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Current Status</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for req in citizen_reports %}
+                            <tr id="report-{{ req.id }}" class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-6 py-5 min-w-[180px]">
+                                    <p class="text-slate-400 font-mono text-xs">#{{ req.id }}</p>
+                                    <p class="text-primary-light font-semibold mt-2">{{ req.type }}</p>
+                                    <p class="text-slate-500 text-[10px] uppercase tracking-widest mt-2">{{ req.timestamp }}</p>
+                                </td>
+                                <td class="px-6 py-5 min-w-[140px] text-white">{{ req.reported_by }}</td>
+                                <td class="px-6 py-5 min-w-[220px] text-slate-300 whitespace-normal">{{ req.location }}</td>
+                                <td class="px-6 py-5 min-w-[320px]">
+                                    <p class="text-slate-300 whitespace-normal leading-relaxed">{{ req.description|default:"No description provided." }}</p>
+                                    {% if req.image_url %}
+                                    <a href="{{ req.image_url }}" target="_blank" rel="noopener" class="inline-flex mt-3 text-[10px] font-bold uppercase tracking-widest text-secondary-light hover:text-white">Open Evidence Image</a>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-5 min-w-[150px]">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if req.status == 'PENDING' %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% elif req.status == 'UNDER_REVIEW' %}bg-primary/10 text-primary-light border border-primary/20{% elif req.status == 'RESOLVED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif req.status == 'REJECTED' %}bg-red-500/10 text-red-300 border border-red-500/20{% else %}bg-white/5 text-slate-300 border border-white/10{% endif %}">
+                                        {{ req.status_label }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-5 min-w-[240px]">
+                                    <form method="post" action="{% url 'dashboard:update_citizen_report_status' req.id %}" class="flex flex-col gap-3">
+                                        {% csrf_token %}
+                                        <select name="status" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/40">
+                                            {% for value, label in status_choices %}
+                                            <option value="{{ value }}" {% if req.status == value %}selected{% endif %}>{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">Update Status</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-20 text-center text-slate-500">No citizen reports match the current filter.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

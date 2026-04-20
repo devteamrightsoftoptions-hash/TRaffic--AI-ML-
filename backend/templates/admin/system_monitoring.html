@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}System Monitoring | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">System Monitoring & Performance</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Camera availability, real detection confidence, and recorded processing throughput</p>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Active Feeds</p><span class="text-3xl font-display font-bold text-white">{{ metrics.active_feeds }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Offline Feeds</p><span class="text-3xl font-display font-bold text-white">{{ metrics.offline_feeds }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Avg Capture FPS</p><span class="text-3xl font-display font-bold text-white">{{ metrics.avg_capture_fps }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Avg Detection Confidence</p><span class="text-3xl font-display font-bold text-white">{{ metrics.avg_detection_confidence }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Avg Processing FPS</p><span class="text-3xl font-display font-bold text-white">{{ metrics.avg_processing_fps }}</span></div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-widest">Feed Status</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10">
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Feed</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Status</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Last Activity</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Violations</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Warnings</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Near-misses</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Coordinates</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for row in feed_rows %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-6 py-4 text-white font-semibold">{{ row.feed.name }}</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if row.status == 'ACTIVE' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% else %}bg-red-500/10 text-red-300 border border-red-500/20{% endif %}">
+                                        {{ row.status }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-slate-400">{{ row.last_activity_display }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ row.violation_count }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ row.warning_count }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ row.near_miss_count }}</td>
+                                <td class="px-6 py-4 text-slate-300">{% if row.has_coordinates %}Saved{% else %}Missing{% endif %}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="px-6 py-16 text-center text-slate-500">No feed records available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-widest">Recent Processing Jobs</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10">
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Video</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Status</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Processing FPS</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Completed At</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for job in jobs %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-6 py-4 text-white">{{ job.display_name }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ job.status }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ job.average_processing_fps|default:"-" }}</td>
+                                <td class="px-6 py-4 text-slate-400">{{ job.completed_at|date:"Y-m-d H:i"|default:"Not finished" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="px-6 py-16 text-center text-slate-500">No processing jobs available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+<nav 
+    x-data="{ mobileMenuOpen: false }"
+    class="sticky top-0 z-50 w-full glass-panel border-b border-white/10"
+>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+            <!-- Logo -->
+            <div class="flex items-center">
+                <a href="{% url 'public_portal:index' %}" class="flex items-center space-x-2 group">
+                    <div class="p-2 bg-primary rounded-lg group-hover:bg-primary-dark transition-colors">
+                        <i data-lucide="shield-alert" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <span class="text-xl font-display font-bold tracking-tight text-white">
+                        Traffic<span class="text-primary-light">Safety</span>
+                    </span>
+                </a>
+            </div>
+
+            <!-- Desktop Menu -->
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="{% url 'public_portal:index' %}" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Home</a>
+                <a href="{% url 'public_portal:about' %}" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">About</a>
+                <a href="{% url 'public_portal:features' %}" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Features</a>
+                <a href="{% url 'public_portal:contact' %}" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Contact</a>
+
+                <div class="h-6 w-px bg-white/10 mx-2"></div>
+
+                {% if user.is_authenticated %}
+                    {% if user.is_staff %}
+                        <a href="{% url 'dashboard:admin_dashboard' %}" class="px-4 py-2 rounded-lg bg-primary/10 border border-primary/20 text-primary-light text-sm font-semibold hover:bg-primary/20 transition-all">
+                            Admin Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{% url 'public_portal:user_dashboard' %}" class="px-4 py-2 rounded-lg bg-secondary/10 border border-secondary/20 text-secondary-light text-sm font-semibold hover:bg-secondary/20 transition-all">
+                            User Dashboard
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'accounts:logout' %}" class="text-sm font-medium text-slate-400 hover:text-white transition-colors flex items-center">
+                        <i data-lucide="log-out" class="w-4 h-4 mr-1"></i> Logout
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold hover:bg-primary-dark shadow-lg shadow-primary/20 transition-all">
+                        Get Started
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Mobile menu button -->
+            <div class="md:hidden flex items-center">
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-slate-300 hover:text-white">
+                    <i data-lucide="menu" x-show="!mobileMenuOpen" class="w-6 h-6"></i>
+                    <i data-lucide="x" x-show="mobileMenuOpen" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div 
+        x-show="mobileMenuOpen" 
+        x-cloak
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0 -translate-y-4"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="md:hidden glass-panel border-t border-white/10 px-4 pt-2 pb-6 space-y-2"
+    >
+        <a href="{% url 'public_portal:index' %}" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-white/5">Home</a>
+        <a href="{% url 'public_portal:about' %}" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-white/5">About</a>
+        <a href="{% url 'public_portal:features' %}" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-white/5">Features</a>
+        <a href="{% url 'public_portal:contact' %}" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-white/5">Contact</a>
+        
+        <div class="pt-4 border-t border-white/10 space-y-2">
+            {% if user.is_authenticated %}
+                {% if user.is_staff %}
+                    <a href="{% url 'dashboard:admin_dashboard' %}" class="block px-3 py-2 rounded-md text-base font-medium text-primary-light">Admin Dashboard</a>
+                {% else %}
+                    <a href="{% url 'public_portal:user_dashboard' %}" class="block px-3 py-2 rounded-md text-base font-medium text-secondary-light">User Dashboard</a>
+                {% endif %}
+                <a href="{% url 'accounts:logout' %}" class="block px-3 py-2 rounded-md text-base font-medium text-slate-400">Logout</a>
+            {% else %}
+                <a href="{% url 'accounts:login' %}" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300">Login</a>
+                <a href="{% url 'accounts:register' %}" class="block px-3 py-2 rounded-md text-base font-medium text-primary text-center bg-primary/10 mt-2">Get Started</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+

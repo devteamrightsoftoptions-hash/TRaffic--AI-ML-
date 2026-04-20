@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+
+{% block title %}Live Traffic Status | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Live Traffic Status</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Citizen view uses live browser location and only reveals monitored junctions that are actually near you</p>
+            </div>
+            <div class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest text-slate-400">
+                Live location only
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5 xl:col-span-2">
+                    <div class="flex items-center justify-between gap-4 flex-wrap">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Live Location</p>
+                            <p id="location-status" class="text-sm text-slate-300">Initializing live location...</p>
+                            <p id="location-coords" class="text-[10px] uppercase tracking-widest text-slate-600 mt-2">Connecting to satellites...</p>
+                            <p id="location-address" class="text-[10px] font-bold text-primary-light uppercase tracking-widest mt-1 hidden"></p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button type="button" id="use-location" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">Start Live Location</button>
+                            <button type="button" id="nearest-junction-action" class="hidden px-4 py-2 rounded-xl bg-secondary/10 border border-secondary/20 text-secondary-light text-xs font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all">Open Nearest Junction</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Nearest Live-Matched Junction</p>
+                    <p id="nearest-junction-name" class="text-lg font-display font-bold text-white">Waiting for live location</p>
+                    <p id="nearest-junction-meta" class="text-sm text-slate-400 mt-2">This page will only show a junction when a monitored location is saved within {{ live_match_radius_km }} km of your browser position.</p>
+                </div>
+            </section>
+
+            {% if has_geospatial_data %}
+            <div class="flex items-center space-x-2 px-1">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">Nearby monitored junction matching active</span>
+            </div>
+            {% endif %}
+
+            <section id="no-nearby-junction-state" class="glass-card p-8 rounded-2xl border border-white/5">
+                <div class="max-w-3xl">
+                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Live Location Filter</p>
+                    <h2 class="text-xl font-display font-bold text-white">No nearby monitored junction selected yet</h2>
+                    <p id="no-nearby-junction-copy" class="text-sm text-slate-400 mt-3 leading-relaxed">
+                        Enable browser location access. If the system finds a saved monitored junction within {{ live_match_radius_km }} km of your live position, this page will load that location's traffic density, pedestrian status, nearby alerts, and map.
+                    </p>
+                </div>
+            </section>
+
+            <div id="live-junction-content" class="hidden space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Traffic Density</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-3xl font-display font-bold text-white">{{ selected_junction.traffic_density }}</span>
+                        <i data-lucide="route" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Congestion Level</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-3xl font-display font-bold text-white">{{ selected_junction.congestion }}</span>
+                        <i data-lucide="traffic-cone" class="w-5 h-5 text-amber-400"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Pedestrian Indicator</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-3xl font-display font-bold {% if selected_junction.pedestrian_indicator == 'DANGER' %}text-red-400{% elif selected_junction.pedestrian_indicator == 'WAIT' %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ selected_junction.pedestrian_indicator }}</span>
+                        <i data-lucide="person-standing" class="w-5 h-5 text-secondary-light"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Adaptive Signal Time</p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-3xl font-display font-bold text-white">{{ selected_junction.signal_duration }}s</span>
+                        <i data-lucide="timer-reset" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-7 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="map-pinned" class="w-4 h-4 mr-2 text-primary-light"></i>
+                                Junction Snapshot
+                            </h2>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="space-y-4">
+                                <div class="rounded-2xl border border-white/5 bg-white/5 p-5">
+                                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Selected Junction</p>
+                                    <p class="text-xl font-display font-bold text-white">{{ selected_junction.name }}</p>
+                                    <p class="text-sm text-slate-400 mt-2">Camera {{ selected_junction.camera_id }} | Updated {{ selected_junction.latest_event_display }}</p>
+                                </div>
+                                <div class="rounded-2xl border border-white/5 bg-white/5 p-5">
+                                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Pedestrian Guidance</p>
+                                    <p class="text-sm text-slate-300 leading-relaxed">{{ selected_junction.pedestrian_reason }}</p>
+                                    <div class="grid grid-cols-3 gap-3 mt-4 text-center">
+                                        <div class="rounded-xl border border-white/5 bg-dark/50 p-3">
+                                            <p class="text-[9px] uppercase tracking-widest text-slate-500">Pedestrians</p>
+                                            <p class="text-lg font-bold text-white mt-1">{{ selected_junction.pedestrian_count }}</p>
+                                        </div>
+                                        <div class="rounded-xl border border-white/5 bg-dark/50 p-3">
+                                            <p class="text-[9px] uppercase tracking-widest text-slate-500">Warnings</p>
+                                            <p class="text-lg font-bold text-white mt-1">{{ selected_junction.recent_warnings }}</p>
+                                        </div>
+                                        <div class="rounded-xl border border-white/5 bg-dark/50 p-3">
+                                            <p class="text-[9px] uppercase tracking-widest text-slate-500">Near Miss</p>
+                                            <p class="text-lg font-bold text-white mt-1">{{ selected_junction.recent_near_misses }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="space-y-4">
+                                {% if has_geospatial_data %}
+                                <div id="junction-map" class="min-h-[340px] rounded-2xl border border-white/5"></div>
+                                {% else %}
+                                <div class="min-h-[340px] rounded-2xl border border-dashed border-white/10 bg-white/5 flex items-center justify-center text-center px-6 text-slate-400">
+                                    This junction does not yet have real saved coordinates, so the map cannot place it accurately.
+                                </div>
+                                {% endif %}
+                                <div class="rounded-2xl border border-white/5 bg-white/5 p-5">
+                                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Location Matching</p>
+                                    <p id="location-matching-copy" class="text-sm text-slate-300 leading-relaxed">
+                                        This citizen page shows only monitored junctions inside the live location radius. Far-away saved feeds stay hidden from the frontend.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="activity" class="w-4 h-4 mr-2 text-amber-400"></i>
+                                Nearby Alerts
+                            </h2>
+                            <span class="text-[10px] uppercase tracking-widest text-slate-500">{{ selected_junction.name }}</span>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for alert in selected_alerts %}
+                            <div class="p-5">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p class="text-sm font-bold text-white">{{ alert.title }}</p>
+                                        <p class="text-xs text-slate-400 mt-1">{{ alert.message }}</p>
+                                        <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-2">{{ alert.timestamp }}</p>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-widest {% if alert.severity == 'CRITICAL' or alert.severity == 'HIGH' %}bg-red-500/10 border border-red-500/20 text-red-300{% else %}bg-amber-500/10 border border-amber-500/20 text-amber-300{% endif %}">
+                                        {{ alert.severity }}
+                                    </span>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="p-8 text-center text-slate-400">No recent alerts for this junction.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-12 xl:col-span-5">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center">
+                                <i data-lucide="list-tree" class="w-4 h-4 mr-2 text-secondary-light"></i>
+                                Nearby Monitored Junctions
+                            </h2>
+                            <span class="text-[10px] uppercase tracking-widest text-slate-500">Live distance filter</span>
+                        </div>
+                        <div id="junction-board-state" class="px-5 py-4 border-b border-white/5 text-xs text-slate-400">
+                            Enable live location to view nearby monitored junctions.
+                        </div>
+                        <div id="junction-board" class="divide-y divide-white/5 max-h-[780px] overflow-y-auto">
+                            {% for row in junction_status_rows %}
+                            <a
+                                href="?junction={{ row.id }}"
+                                data-junction-card
+                                data-junction-id="{{ row.id }}"
+                                data-lat="{{ row.latitude }}"
+                                data-lon="{{ row.longitude }}"
+                                class="hidden block p-5 hover:bg-white/[0.02] transition-colors {% if selected_junction and selected_junction.id == row.id %}bg-white/[0.03]{% endif %}"
+                            >
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p class="text-sm font-bold text-white">{{ row.name }}</p>
+                                        <p class="text-xs text-slate-400 mt-1">{{ row.traffic_density }} traffic | {{ row.congestion }} congestion</p>
+                                        <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-2">Updated {{ row.latest_event_display }}</p>
+                                        <p class="text-[10px] uppercase tracking-widest text-secondary-light mt-2 hidden" data-distance-label>Distance unavailable</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-widest {% if row.risk_level == 'HIGH' %}bg-red-500/10 border border-red-500/20 text-red-300{% elif row.risk_level == 'MODERATE' %}bg-amber-500/10 border border-amber-500/20 text-amber-300{% else %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-300{% endif %}">
+                                            {{ row.risk_level }}
+                                        </span>
+                                        <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-3">Pedestrian {{ row.pedestrian_indicator }}</p>
+                                    </div>
+                                </div>
+                            </a>
+                            {% empty %}
+                            <div class="p-8 text-center text-slate-400">No live junction data available yet.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const junctionRows = {{ junctions_json|safe|default:"[]" }};
+    const matchRadiusKm = {{ live_match_radius_km|default:"25" }};
+    const selectedJunction = {% if selected_junction and selected_junction_has_geo %}{
+        id: {{ selected_junction.id }},
+        name: "{{ selected_junction.name|escapejs }}",
+        lat: {{ selected_junction.latitude|default:"0" }},
+        lon: {{ selected_junction.longitude|default:"0" }}
+    }{% else %}null{% endif %};
+
+    const locationStatusNode = document.getElementById('location-status');
+    const locationCoordsNode = document.getElementById('location-coords');
+    const locationAddressNode = document.getElementById('location-address');
+    const nearestNameNode = document.getElementById('nearest-junction-name');
+    const nearestMetaNode = document.getElementById('nearest-junction-meta');
+    const nearestActionButton = document.getElementById('nearest-junction-action');
+    const locationButton = document.getElementById('use-location');
+    const junctionBoard = document.getElementById('junction-board');
+    const junctionBoardState = document.getElementById('junction-board-state');
+    const liveJunctionContent = document.getElementById('live-junction-content');
+    const noNearbyState = document.getElementById('no-nearby-junction-state');
+    const noNearbyCopy = document.getElementById('no-nearby-junction-copy');
+
+    let liveMap = null;
+    let userMarker = null;
+    let junctionLayer = null;
+    let watchId = null;
+    let nearestJunction = null;
+    let hasAutoNavigated = false;
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const earthRadiusKm = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return earthRadiusKm * c;
+    }
+
+    function initMap() {
+        const mapNode = document.getElementById('junction-map');
+        if (!mapNode || liveMap) {
+            return;
+        }
+        const center = selectedJunction ? [selectedJunction.lat, selectedJunction.lon] : [20.5937, 78.9629];
+        liveMap = L.map('junction-map').setView(center, selectedJunction ? 13 : 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(liveMap);
+        junctionLayer = L.layerGroup().addTo(liveMap);
+
+        setTimeout(() => liveMap.invalidateSize(), 250);
+    }
+
+    function navigateToLiveJunction(junctionId) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('junction', junctionId);
+        nextUrl.searchParams.set('live', '1');
+        window.location.replace(nextUrl.toString());
+    }
+
+    function clearJunctionMarkers() {
+        if (junctionLayer) {
+            junctionLayer.clearLayers();
+        }
+    }
+
+    function renderMapRows(userLat, userLon, rows) {
+        if (!liveMap) {
+            return;
+        }
+
+        clearJunctionMarkers();
+
+        if (!userMarker) {
+            userMarker = L.marker([userLat, userLon]).addTo(liveMap).bindPopup('Your live location');
+        } else {
+            userMarker.setLatLng([userLat, userLon]);
+        }
+
+        if (!rows.length) {
+            liveMap.setView([userLat, userLon], 13);
+            return;
+        }
+
+        const bounds = [[userLat, userLon]];
+        rows.forEach((row) => {
+            const marker = L.marker([row.lat, row.lon]).addTo(junctionLayer);
+            marker.bindPopup(`<b>${row.name}</b><br>${row.risk_level} risk<br>${row.traffic_density} traffic<br>${row.congestion} congestion`);
+            if (selectedJunction && row.id === selectedJunction.id) {
+                marker.openPopup();
+            }
+            bounds.push([row.lat, row.lon]);
+        });
+        liveMap.fitBounds(bounds, { padding: [30, 30] });
+    }
+
+    function renderNearestJunction(userLat, userLon) {
+        if (!junctionRows.length) {
+            nearestNameNode.textContent = 'No monitored junctions';
+            nearestMetaNode.textContent = 'Real monitored junction coordinates are not configured in the backend yet.';
+            nearestActionButton.classList.add('hidden');
+            if (junctionBoardState) {
+                junctionBoardState.textContent = 'No monitored junction coordinates are available in the backend.';
+            }
+            return;
+        }
+
+        const evaluatedRows = junctionRows
+            .map((row) => ({ ...row, distance: haversineKm(userLat, userLon, row.lat, row.lon) }))
+            .sort((a, b) => a.distance - b.distance);
+        const nearbyRows = evaluatedRows.filter((row) => row.distance <= matchRadiusKm);
+
+        if (!nearbyRows.length) {
+            nearestJunction = null;
+            nearestNameNode.textContent = 'No nearby monitored junction';
+            nearestMetaNode.textContent = `Your location is active, but no saved monitored junction exists within ${matchRadiusKm} km.`;
+            nearestActionButton.classList.add('hidden');
+            if (junctionBoardState) {
+                junctionBoardState.textContent = `No monitored junctions are saved within ${matchRadiusKm} km of your live location.`;
+            }
+            if (junctionBoard) {
+                Array.from(junctionBoard.querySelectorAll('[data-junction-card]')).forEach((card) => {
+                    card.classList.add('hidden');
+                });
+            }
+            if (liveJunctionContent) {
+                liveJunctionContent.classList.add('hidden');
+            }
+            if (noNearbyState) {
+                noNearbyState.classList.remove('hidden');
+            }
+            if (noNearbyCopy) {
+                noNearbyCopy.textContent = `Your live location is active, but the system has no saved monitored junction within ${matchRadiusKm} km. This page will not show far-away city data.`;
+            }
+            renderMapRows(userLat, userLon, []);
+            return;
+        }
+
+        nearestJunction = nearbyRows[0];
+        nearestNameNode.textContent = nearestJunction.name;
+        nearestMetaNode.textContent = `${nearestJunction.distance.toFixed(2)} km away | ${nearestJunction.risk_level} risk | ${nearestJunction.traffic_density} traffic`;
+        nearestActionButton.classList.remove('hidden');
+        nearestActionButton.onclick = () => navigateToLiveJunction(nearestJunction.id);
+
+        const selectedIsNearby = Boolean(selectedJunction && nearbyRows.some((row) => row.id === selectedJunction.id));
+        if (!selectedIsNearby && !hasAutoNavigated) {
+            hasAutoNavigated = true;
+            navigateToLiveJunction(nearestJunction.id);
+            return;
+        }
+
+        if (junctionBoardState) {
+            junctionBoardState.textContent = `Showing monitored junctions within ${matchRadiusKm} km of your live location.`;
+        }
+
+        if (junctionBoard) {
+            const cards = Array.from(junctionBoard.querySelectorAll('[data-junction-card]'));
+            cards.forEach((card) => {
+                const cardId = Number(card.dataset.junctionId);
+                const matchedRow = nearbyRows.find((row) => row.id === cardId);
+                const distanceLabel = card.querySelector('[data-distance-label]');
+                if (!matchedRow) {
+                    card.classList.add('hidden');
+                    return;
+                }
+                card.classList.remove('hidden');
+                card.dataset.distance = matchedRow.distance;
+                if (distanceLabel) {
+                    distanceLabel.classList.remove('hidden');
+                    distanceLabel.textContent = `${matchedRow.distance.toFixed(2)} km away`;
+                }
+            });
+
+            cards
+                .filter((card) => !card.classList.contains('hidden'))
+                .sort((a, b) => Number(a.dataset.distance) - Number(b.dataset.distance))
+                .forEach((card) => junctionBoard.appendChild(card));
+        }
+
+        if (liveJunctionContent) {
+            liveJunctionContent.classList.remove('hidden');
+        }
+        if (noNearbyState) {
+            noNearbyState.classList.add('hidden');
+        }
+
+        renderMapRows(userLat, userLon, nearbyRows);
+    }
+
+    let lastGeocodeTime = 0;
+    async function fetchPlaceName(lat, lon) {
+        const now = Date.now();
+        if (now - lastGeocodeTime < 10000) return; // Only update address every 10 seconds
+        lastGeocodeTime = now;
+
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, {
+                headers: { 'Accept-Language': 'en' }
+            });
+            const data = await response.json();
+            if (data && data.display_name) {
+                locationAddressNode.textContent = data.display_name;
+                locationAddressNode.classList.remove('hidden');
+                locationStatusNode.textContent = 'Live location active';
+            }
+        } catch (error) {
+            console.error('Error fetching place name:', error);
+        }
+    }
+
+    function updateUserLocation(position) {
+        const userLat = position.coords.latitude;
+        const userLon = position.coords.longitude;
+
+        locationStatusNode.textContent = 'Position locked. Analyzing nearest junctions...';
+        locationCoordsNode.textContent = `Lat ${userLat.toFixed(6)} | Lon ${userLon.toFixed(6)}`;
+        
+        fetchPlaceName(userLat, userLon);
+        renderNearestJunction(userLat, userLon);
+
+        if (liveMap) {
+            if (!userMarker) {
+                userMarker = L.marker([userLat, userLon]).addTo(liveMap).bindPopup('Your live location');
+            } else {
+                userMarker.setLatLng([userLat, userLon]);
+            }
+        }
+    }
+
+    function startLiveLocation() {
+        if (!navigator.geolocation) {
+            locationStatusNode.textContent = 'This browser does not support geolocation.';
+            return;
+        }
+
+        if (watchId !== null) {
+            locationStatusNode.textContent = 'Live location is already running.';
+            return;
+        }
+
+        locationStatusNode.textContent = 'Requesting browser location permission...';
+        watchId = navigator.geolocation.watchPosition(
+            updateUserLocation,
+            (error) => {
+                let message = 'Unable to fetch live location.';
+                if (error.code === error.PERMISSION_DENIED) {
+                    message = 'Location permission was denied by the browser.';
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                    message = 'Browser could not determine your location.';
+                } else if (error.code === error.TIMEOUT) {
+                    message = 'Location request timed out.';
+                }
+                watchId = null;
+                locationStatusNode.textContent = message;
+                locationCoordsNode.textContent = 'Coordinates unavailable';
+            },
+            { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+        );
+    }
+
+    initMap();
+    if (locationButton) {
+        locationButton.addEventListener('click', startLiveLocation);
+    }
+
+    // Automatically enable location on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        startLiveLocation();
+    });
+</script>
+{% endblock %}

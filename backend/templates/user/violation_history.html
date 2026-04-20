@@ -1,0 +1,71 @@
+{% extends "user/base_user.html" %}
+
+{% block dashboard_content %}
+<div class="grid grid-cols-1 gap-8">
+    <!-- Main Violation List -->
+    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 pb-8 border-b border-slate-100">
+            <div>
+                <h3 class="text-xl font-display font-bold text-slate-900 mb-1">Violation History</h3>
+                <p class="text-sm text-slate-500">Recorded by the AI Detection Engine</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-4">
+                <select name="type" class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-primary focus:border-primary outline-none min-w-[180px]">
+                    <option value="">All Types</option>
+                    {% for vtype, label in violation_types %}
+                    <option value="{{ vtype }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <input type="date" class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-primary focus:border-primary outline-none">
+                <button class="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold text-sm">Filter</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for v in violations %}
+            <div class="group bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:border-rose-200 hover:bg-rose-50/20 transition-all">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-2 bg-rose-50 text-rose-600 rounded-lg group-hover:bg-rose-100 transition-colors">
+                        <i data-lucide="file-warning" class="w-6 h-6"></i>
+                    </div>
+                    {% if v.review_status == 'APPROVED' %}
+                    <span class="status-badge status-danger">RECORDED</span>
+                    {% elif v.review_status == 'PENDING_REVIEW' %}
+                    <span class="status-badge status-warning">UNDER REVIEW</span>
+                    {% else %}
+                    <span class="status-badge status-safe">REJECTED</span>
+                    {% endif %}
+                </div>
+                
+                <h4 class="text-lg font-display font-bold text-slate-900 mb-1">{{ v.get_violation_type_display }}</h4>
+                <div class="space-y-2 mb-6">
+                    <p class="text-sm text-slate-600 flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i>
+                        {{ v.video_source.name|default:"Unknown Junction" }}
+                    </p>
+                    <p class="text-sm text-slate-600 flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+                        {{ v.timestamp|date:"d M, Y | H:i" }}
+                    </p>
+                </div>
+                
+                <div class="pt-4 border-t border-slate-200/50 flex justify-between items-center">
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Assessed Fine</p>
+                        <p class="text-base font-display font-bold text-rose-600">{% if v.fine_amount %}₹{{ v.fine_amount }}{% else %}Awaiting{% endif %}</p>
+                    </div>
+                    <a href="{% url 'public_portal:violation_detail' v.id %}" class="px-4 py-2 bg-white border border-slate-200 text-slate-900 rounded-lg text-xs font-bold hover:bg-slate-50 transition transform group-hover:scale-105">View Proof</a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="lg:col-span-3 py-24 text-center">
+                <i data-lucide="shield-check" class="w-16 h-16 text-emerald-200 mx-auto mb-6"></i>
+                <h4 class="text-xl font-display font-medium text-slate-900 mb-2">Clean Driving Record</h4>
+                <p class="text-slate-400 max-w-sm mx-auto">No violations detected for your vehicle. Maintain this standard for a higher safety score.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

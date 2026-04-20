@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}Traffic Analytics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <div class="page-header mb-4">
+        <h3 class="fw-bold">Traffic Analytics Dashboard</h3>
+        <p class="text-muted mb-0">Risk analysis, pedestrian timing insights, and violation trends from processed videos.</p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-4 col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted text-uppercase">Total Revenue</small><h2 class="mt-2 mb-0">&#8377;{{ total_revenue }}</h2></div></div></div>
+        <div class="col-xl-4 col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted text-uppercase">Signal Adjustments</small><h2 class="mt-2 mb-0">{{ total_adjustments }}</h2></div></div></div>
+        <div class="col-xl-4 col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted text-uppercase">Average Adjustment</small><h2 class="mt-2 mb-0">{{ avg_adjustment|floatformat:1 }} s</h2></div></div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Violation Trend (Last 30 Days)</h6></div>
+                <div class="card-body"><canvas id="trendChart" height="120"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Near-Miss Severity</h6></div>
+                <div class="card-body"><canvas id="severityChart" height="220"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Violation Type Frequency</h6></div>
+                <div class="card-body"><canvas id="typeChart" height="220"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Highest Risk Junctions</h6></div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Junction</th>
+                                <th>Violations</th>
+                                <th>Near Misses</th>
+                                <th>Risk Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for junction in junction_data %}
+                            <tr>
+                                <td>{{ junction.name }}</td>
+                                <td>{{ junction.violations }}</td>
+                                <td>{{ junction.near_misses }}</td>
+                                <td>{{ junction.risk_score }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">No analytics data yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Recent Near-Miss Incidents</h6></div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Junction</th>
+                                <th>Severity</th>
+                                <th>Pedestrian Count</th>
+                                <th>Vehicles</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in near_misses %}
+                            <tr>
+                                <td>{{ item.junction|default:"N/A" }}</td>
+                                <td>{{ item.get_severity_display }}</td>
+                                <td>{{ item.pedestrian_count }}</td>
+                                <td>{{ item.vehicles_involved|default:"N/A" }}</td>
+                                <td>{{ item.timestamp|date:"d M Y H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">No near-miss incidents logged yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ daily_violations|json_script:"daily-violations-data" }}
+{{ violation_types|json_script:"violation-types-data" }}
+{{ near_miss_severity|json_script:"near-miss-severity-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dailyViolations = JSON.parse(document.getElementById('daily-violations-data').textContent);
+const violationTypes = JSON.parse(document.getElementById('violation-types-data').textContent);
+const severityData = JSON.parse(document.getElementById('near-miss-severity-data').textContent);
+
+if (document.getElementById('trendChart')) {
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: dailyViolations.map(item => item.date),
+            datasets: [{
+                label: 'Violations',
+                data: dailyViolations.map(item => item.count),
+                borderColor: '#d62828',
+                backgroundColor: 'rgba(214, 40, 40, 0.15)',
+                tension: 0.3,
+                fill: true
+            }]
+        }
+    });
+}
+
+if (document.getElementById('typeChart')) {
+    new Chart(document.getElementById('typeChart'), {
+        type: 'bar',
+        data: {
+            labels: violationTypes.map(item => item.violation_type.replaceAll('_', ' ')),
+            datasets: [{
+                data: violationTypes.map(item => item.count),
+                backgroundColor: '#003049'
+            }]
+        },
+        options: { plugins: { legend: { display: false } } }
+    });
+}
+
+if (document.getElementById('severityChart')) {
+    new Chart(document.getElementById('severityChart'), {
+        type: 'pie',
+        data: {
+            labels: severityData.map(item => item.severity),
+            datasets: [{
+                data: severityData.map(item => item.count),
+                backgroundColor: ['#84a59d', '#f6bd60', '#e63946']
+            }]
+        }
+    });
+}
+</script>
+{% endblock %}

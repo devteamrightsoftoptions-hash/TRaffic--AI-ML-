@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Lookup | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Vehicle Violation Lookup</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Real violation history, assessed fines, payment status, and dispute access</p>
+            </div>
+            <div class="text-[10px] uppercase tracking-widest {% if payment_simulator_enabled %}text-emerald-300{% else %}text-slate-500{% endif %}">
+                {% if payment_simulator_enabled %}Dummy Payment Enabled{% else %}Payment Disabled{% endif %}
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-8 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 p-6">
+                        <form method="get" class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Vehicle Number Lookup</label>
+                                <input type="text" name="plate" value="{{ search_plate_raw|default:selected_plate }}" placeholder="Enter vehicle number like KL07AB1234" class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm text-white placeholder:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-mono">
+                                {% if plate_validation_error %}
+                                <p class="text-xs text-red-300 mt-2">{{ plate_validation_error }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="flex items-end">
+                                <button type="submit" class="w-full lg:w-auto px-6 py-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                                    Search Vehicle
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    {% if vehicle_summary %}
+                    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                        <div class="glass-card p-6 rounded-2xl border border-white/5">
+                            <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Total Violations</p>
+                            <p class="text-4xl font-display font-bold text-white">{{ vehicle_summary.violation_count }}</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border border-white/5">
+                            <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Pending Fine</p>
+                            <p class="text-2xl font-display font-bold text-white">{{ vehicle_summary.pending_fine_display }}</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border border-white/5">
+                            <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Paid Fine</p>
+                            <p class="text-2xl font-display font-bold text-white">{{ vehicle_summary.paid_fine_display }}</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border border-white/5">
+                            <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Risk Level</p>
+                            <p class="text-3xl font-display font-bold {% if vehicle_summary.risk_level == 'HIGH' %}text-red-400{% elif vehicle_summary.risk_level == 'MODERATE' %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ vehicle_summary.risk_level }}</p>
+                        </div>
+                    </section>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <div>
+                                <h2 class="text-xs font-bold text-white uppercase tracking-widest">Violation Records for {{ vehicle_summary.selected_plate }}</h2>
+                                <p class="text-xs text-slate-400 mt-2">Last seen {{ vehicle_summary.last_seen }}{% if vehicle_summary.behavior_score %} • Behaviour score {{ vehicle_summary.behavior_score }}{% endif %}</p>
+                            </div>
+                            {% if vehicle_summary.is_blacklisted %}
+                            <span class="px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-300 text-[10px] uppercase tracking-widest">Repeat Offender</span>
+                            {% endif %}
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-white/5 border-b border-white/10 text-slate-500">
+                                        <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Type</th>
+                                        <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Location</th>
+                                        <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Recorded</th>
+                                        <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Fine</th>
+                                        <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Status</th>
+                                        <th class="px-6 py-4 text-[10px] uppercase tracking-widest">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    {% for item in vehicle_violations %}
+                                    <tr class="hover:bg-white/[0.02] transition-colors">
+                                        <td class="px-6 py-4">
+                                            <p class="text-white font-semibold">{{ item.type_label }}</p>
+                                            <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-1">{{ item.severity }}</p>
+                                        </td>
+                                        <td class="px-6 py-4 text-slate-300">{{ item.location }}</td>
+                                        <td class="px-6 py-4 text-slate-400">{{ item.timestamp_display }}</td>
+                                        <td class="px-6 py-4 text-white">{{ item.fine_display }}</td>
+                                        <td class="px-6 py-4">
+                                            <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-widest {% if item.payment_status == 'PAID' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-300{% elif item.payment_status == 'PENDING' %}bg-amber-500/10 border border-amber-500/20 text-amber-300{% elif item.payment_status == 'DISPUTED' %}bg-primary/10 border border-primary/20 text-primary-light{% else %}bg-slate-700/40 border border-white/5 text-slate-300{% endif %}">
+                                                {{ item.payment_status }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <a href="{{ item.detail_url }}" class="text-primary-light hover:text-white text-xs uppercase tracking-widest">Open Details</a>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="px-6 py-10 text-center text-slate-400">No recorded violations found for this vehicle number.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-span-12 xl:col-span-4 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 p-6">
+                        <h2 class="text-xs font-bold text-white uppercase tracking-widest mb-4">Link Vehicle to Account</h2>
+                        <form action="{% url 'public_portal:link_vehicle' %}" method="post" class="space-y-4">
+                            {% csrf_token %}
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Vehicle Number</label>
+                                <input type="text" name="vehicle_plate" placeholder="KL07AB1234" class="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-sm text-white placeholder:text-slate-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Nickname (optional)</label>
+                                <input type="text" name="nickname" placeholder="Family Car" class="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-sm text-white placeholder:text-slate-700 focus:outline-none">
+                            </div>
+                            <button type="submit" class="w-full px-4 py-3 rounded-2xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                                Link Vehicle
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Linked Vehicles</h2>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for vehicle in linked_vehicles %}
+                            <div class="p-5 flex items-center justify-between gap-4">
+                                <div>
+                                    <a href="?plate={{ vehicle.vehicle_plate }}" class="text-sm font-bold text-white hover:text-primary-light">{{ vehicle.vehicle_plate }}</a>
+                                    <p class="text-xs text-slate-400 mt-1">{{ vehicle.nickname|default:"Linked to citizen account" }}</p>
+                                </div>
+                                <form action="{% url 'public_portal:unlink_vehicle' vehicle.id %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="text-xs uppercase tracking-widest text-red-300 hover:text-red-200">Remove</button>
+                                </form>
+                            </div>
+                            {% empty %}
+                            <div class="p-6 text-sm text-slate-400">No linked vehicles yet. Add your vehicle number to enable personal tracking and notifications.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 p-6">
+                        <h2 class="text-xs font-bold text-white uppercase tracking-widest mb-4">What This Page Supports</h2>
+                        <ul class="space-y-3 text-sm text-slate-400 leading-relaxed">
+                            <li>Real vehicle-number lookup with validation</li>
+                            <li>Violation history, evidence access, and assessed fine visibility</li>
+                            <li>Direct dispute workflow for incorrect records</li>
+                            <li>Local dummy payment flow without external gateway dependency</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

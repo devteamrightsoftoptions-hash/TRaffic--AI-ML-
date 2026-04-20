@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Data Management | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Data Management & Feed Control</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Maintain real junction metadata and geographic coordinates used by the platform</p>
+        </header>
+
+        <div class="p-8 space-y-6">
+            {% include 'user/messages.html' %}
+
+            {% for row in feed_rows %}
+            <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-display font-bold text-white tracking-tight">{{ row.feed.name }}</h2>
+                        <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-2">
+                            {{ row.feed.camera_id }} | {{ row.last_activity_display }} | source managed internally
+                        </p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if row.status == 'ACTIVE' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% else %}bg-red-500/10 text-red-300 border border-red-500/20{% endif %}">
+                        {{ row.status }}
+                    </span>
+                </div>
+
+                <div class="p-6">
+                    <form method="post" action="{% url 'dashboard:update_feed' row.feed.id %}" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                        {% csrf_token %}
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Feed Name</label>
+                            <input type="text" name="name" value="{{ row.feed.name }}" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Camera ID</label>
+                            <input type="text" name="camera_id" value="{{ row.feed.camera_id }}" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Latitude</label>
+                            <input type="number" step="any" name="latitude" value="{{ row.feed.latitude }}" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Longitude</label>
+                            <input type="number" step="any" name="longitude" value="{{ row.feed.longitude }}" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2 xl:col-span-4 flex justify-end">
+                            <button class="px-5 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Save Feed Metadata</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div class="glass-card rounded-2xl border border-white/5 py-20 text-center text-slate-500">No video feeds are available for data management.</div>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+{% endblock %}

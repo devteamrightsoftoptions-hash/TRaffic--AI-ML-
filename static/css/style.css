@@ -1,0 +1,93 @@
+:root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --ink: #14213d;
+    --muted: #6c757d;
+    --accent: #d62828;
+}
+
+body {
+    background:
+        radial-gradient(circle at top left, rgba(214, 40, 40, 0.08), transparent 30%),
+        linear-gradient(180deg, #f7f9fc 0%, #edf2f7 100%);
+    color: var(--ink);
+    font-family: 'Manrope', sans-serif;
+    min-height: 100vh;
+}
+
+.bg-dark-custom {
+    background: linear-gradient(135deg, #0b1f3a, #1d3557);
+}
+
+.main-content {
+    min-height: calc(100vh - 130px);
+}
+
+.footer-custom {
+    background: rgba(255, 255, 255, 0.8);
+    border-top: 1px solid rgba(20, 33, 61, 0.08);
+}
+
+.stat-card,
+.junction-card,
+.challan-card,
+.receipt-card,
+.auth-card,
+.safety-tips-card,
+.card {
+    border-radius: 18px;
+}
+
+.auth-wrapper {
+    min-height: calc(100vh - 60px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 460px;
+}
+
+.auth-logo {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.info-badge {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(20, 33, 61, 0.08);
+    border-radius: 14px;
+    padding: 0.75rem;
+}
+
+.avatar-placeholder {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #1d3557, #457b9d);
+}
+
+.btn {
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.btn-xs {
+    padding: 0.2rem 0.55rem;
+    font-size: 0.8rem;
+}
+
+.table th {
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .auth-wrapper {
+        padding: 1rem;
+    }
+}

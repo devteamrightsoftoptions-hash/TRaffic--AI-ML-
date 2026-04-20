@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Public Awareness | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Public Awareness Dashboard</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">City-level road safety metrics, high-risk zones, and practical safety guidance</p>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Active Feeds</p>
+                    <p class="text-4xl font-display font-bold text-white">{{ awareness_stats.active_feeds }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">City Violations</p>
+                    <p class="text-4xl font-display font-bold text-white">{{ awareness_stats.city_violations }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Near Miss</p>
+                    <p class="text-4xl font-display font-bold text-white">{{ awareness_stats.near_miss_events }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Warnings</p>
+                    <p class="text-4xl font-display font-bold text-white">{{ awareness_stats.behaviour_warnings }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Citizen Reports</p>
+                    <p class="text-4xl font-display font-bold text-white">{{ awareness_stats.reports_logged }}</p>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-7 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Last 7 Days Violation Trend</h2>
+                        </div>
+                        <div class="p-6 h-[280px]">
+                            <canvas id="awarenessTrend"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Top Risk Zones</h2>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for row in top_zones %}
+                            <div class="p-5 flex items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-sm font-bold text-white">{{ row.name }}</p>
+                                    <p class="text-xs text-slate-400 mt-1">{{ row.traffic_density }} traffic • {{ row.congestion }} congestion • Pedestrian {{ row.pedestrian_indicator }}</p>
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-widest {% if row.risk_level == 'HIGH' %}bg-red-500/10 border border-red-500/20 text-red-300{% elif row.risk_level == 'MODERATE' %}bg-amber-500/10 border border-amber-500/20 text-amber-300{% else %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-300{% endif %}">
+                                    {{ row.risk_level }}
+                                </span>
+                            </div>
+                            {% empty %}
+                            <div class="p-8 text-center text-slate-400">No high-risk zones are available yet.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-12 xl:col-span-5 space-y-8">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Road Safety Tips</h2>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            {% for tip in safety_tips %}
+                            <div class="rounded-2xl border border-white/5 bg-white/5 p-4 text-sm text-slate-300 leading-relaxed">
+                                {{ tip }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Current Alert Preview</h2>
+                        </div>
+                        <div class="divide-y divide-white/5">
+                            {% for alert in alert_preview %}
+                            <div class="p-5">
+                                <p class="text-sm font-bold text-white">{{ alert.title }}</p>
+                                <p class="text-xs text-slate-400 mt-2">{{ alert.message }}</p>
+                                <p class="text-[10px] uppercase tracking-widest text-slate-600 mt-3">{{ alert.location }} • {{ alert.timestamp }}</p>
+                            </div>
+                            {% empty %}
+                            <div class="p-8 text-center text-slate-400">No live alert preview is available.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const awarenessCtx = document.getElementById('awarenessTrend').getContext('2d');
+    new Chart(awarenessCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ day_labels|safe|default:"[]" }},
+            datasets: [{
+                label: 'Violations',
+                data: {{ violation_series|safe|default:"[]" }},
+                backgroundColor: 'rgba(79, 70, 229, 0.45)',
+                borderColor: '#818CF8',
+                borderWidth: 1.5,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+                x: { grid: { display: false }, border: { display: false } }
+            }
+        }
+    });
+</script>
+{% endblock %}

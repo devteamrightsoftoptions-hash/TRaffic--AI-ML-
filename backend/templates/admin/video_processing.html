@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}Video Processing | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Recorded Video Processing</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Upload real traffic video, watch processing progress, and review live violation results</p>
+        </header>
+
+        <div class="p-8 space-y-8">
+            {% include 'user/messages.html' %}
+
+            <section class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Queued</p><span class="text-3xl font-display font-bold text-white">{{ queue_summary.queued }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Processing</p><span class="text-3xl font-display font-bold text-white">{{ queue_summary.processing }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Completed</p><span class="text-3xl font-display font-bold text-white">{{ queue_summary.completed }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Failed</p><span class="text-3xl font-display font-bold text-white">{{ queue_summary.failed }}</span></div>
+            </section>
+
+            <section class="glass-card p-6 rounded-2xl border border-white/5">
+                <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Display Name</label>
+                        <input type="text" name="display_name" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none" placeholder="Junction recording label">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Camera ID</label>
+                        <input type="text" name="camera_id" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none" placeholder="cctv052">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Recorded Traffic Video</label>
+                        <input type="file" name="video_file" accept=".avi,.mp4,.mov,.mkv" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm text-white focus:outline-none" required>
+                    </div>
+                    <div class="md:col-span-4 flex justify-end">
+                        <button class="px-5 py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-dark transition-all">Upload And Process</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-7 space-y-6">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden" id="job-panel" data-job-id="{{ selected_job.id|default:'' }}">
+                        <div class="p-6 border-b border-white/5 bg-white/5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                            <div>
+                                <h2 id="selected-job-name" class="text-lg font-display font-bold text-white tracking-tight">
+                                    {% if selected_job %}{{ selected_job.display_name }}{% else %}No Uploaded Video Selected{% endif %}
+                                </h2>
+                                <p id="selected-job-subtitle" class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-2">
+                                    {% if selected_job %}
+                                    Camera {{ selected_job.camera_id|default:"AUTO" }} | Location {{ selected_job.video_source.name|default:selected_job.display_name }} | Created {{ selected_job.created_at|date:"Y-m-d H:i:s" }}
+                                    {% else %}
+                                    Upload a real traffic video to start processing.
+                                    {% endif %}
+                                </p>
+                            </div>
+                            {% if selected_job %}
+                            <span id="job-status" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if selected_job.status == 'COMPLETED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif selected_job.status == 'FAILED' %}bg-red-500/10 text-red-300 border border-red-500/20{% elif selected_job.status == 'PROCESSING' %}bg-primary/10 text-primary-light border border-primary/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">
+                                {{ selected_job.status }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if selected_job %}
+                        <div class="p-6 space-y-6">
+                            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                                <div class="rounded-2xl border border-white/5 overflow-hidden bg-black">
+                                    <div class="px-4 py-3 border-b border-white/5 bg-white/[0.02] text-[10px] uppercase tracking-widest text-slate-400">Uploaded Video</div>
+                                    <video controls preload="metadata" class="w-full h-80 bg-black">
+                                        <source src="{{ selected_job.uploaded_file.url }}">
+                                        Your browser does not support direct video playback for this file.
+                                    </video>
+                                </div>
+                                <div class="rounded-2xl border border-white/5 overflow-hidden bg-black">
+                                    <div class="px-4 py-3 border-b border-white/5 bg-white/[0.02] text-[10px] uppercase tracking-widest text-slate-400">Live Processing Frame</div>
+                                    <img id="job-live-frame" src="{% url 'dashboard:job_preview_frame' selected_job.id %}?ts={{ selected_job.updated_at|date:'U' }}" alt="Live processing frame" class="w-full h-80 object-contain bg-black">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Frames</p>
+                                    <p id="job-frame-count" class="text-white text-2xl font-display font-bold">{{ selected_job.frame_count }}</p>
+                                </div>
+                                <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Processing FPS</p>
+                                    <p id="job-processing-fps" class="text-white text-2xl font-display font-bold">{{ selected_job.average_processing_fps|default:"0" }}</p>
+                                </div>
+                                <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Detected Violations</p>
+                                    <p id="job-detected-violations" class="text-white text-2xl font-display font-bold">{{ selected_job.detected_violations }}</p>
+                                </div>
+                                <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-4">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Detected Warnings</p>
+                                    <p id="job-detected-warnings" class="text-white text-2xl font-display font-bold">{{ selected_job.detected_warnings }}</p>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                                <h3 class="text-xs font-bold text-white uppercase tracking-widest mb-4">Processing Notes</h3>
+                                <pre id="job-log" class="text-xs text-slate-400 whitespace-pre-wrap font-mono">{% if selected_job.error_message %}{{ selected_job.error_message }}{% else %}{{ selected_job.processing_log|default:"Waiting for processing updates." }}{% endif %}</pre>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="px-6 py-20 text-center text-slate-500">
+                            No uploaded job is available yet.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-span-12 xl:col-span-5">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden h-full">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Live Violation Stream</h2>
+                            <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-2">Red-light, zebra crossing, and other detected records from the selected uploaded video</p>
+                        </div>
+                        <div id="job-violations" class="p-4 space-y-4 max-h-[900px] overflow-y-auto">
+                            {% for violation in selected_violations %}
+                            <div class="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
+                                {% if violation.evidence_url %}
+                                <a href="{{ violation.evidence_url }}" target="_blank" rel="noopener noreferrer" class="block w-full bg-black">
+                                    <img src="{{ violation.evidence_url }}" alt="Evidence" class="w-full max-h-[28rem] object-contain bg-black">
+                                </a>
+                                {% endif %}
+                                <div class="p-4 space-y-3">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h3 class="text-sm font-bold text-white">{{ violation.type }}</h3>
+                                            <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-2">{{ violation.timestamp }} | {{ violation.location }}</p>
+                                        </div>
+                                        <div class="flex flex-col items-end gap-2">
+                                            <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">{{ violation.payment_status }}</span>
+                                            <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest {% if violation.review_status == 'APPROVED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif violation.review_status == 'REJECTED' %}bg-red-500/10 text-red-300 border border-red-500/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">{{ violation.review_status }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3 text-xs">
+                                        <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                            <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Vehicle</p>
+                                            <p class="text-white font-mono">{{ violation.vehicle_plate }}</p>
+                                        </div>
+                                        <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                            <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Fine Amount</p>
+                                            <p class="text-white">{% if violation.fine_amount %}INR {{ violation.fine_amount }}{% else %}Not assessed{% endif %}</p>
+                                        </div>
+                                        <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                            <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Severity</p>
+                                            <p class="text-white">{{ violation.severity }}</p>
+                                        </div>
+                                        <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                            <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Actions</p>
+                                            <div class="space-y-2">
+                                                <a href="{{ violation.review_url }}" class="block text-primary-light hover:text-white font-bold uppercase tracking-widest text-[10px]">Open Review</a>
+                                                {% if violation.evidence_url %}
+                                                <a href="{{ violation.evidence_url }}" target="_blank" rel="noopener noreferrer" class="block text-white hover:text-primary-light font-bold uppercase tracking-widest text-[10px]">Open Full Evidence</a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="py-20 text-center text-slate-500">No violations have been detected for the selected video yet.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-widest">Processing Jobs</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10">
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Video</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Status</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Frames</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Processing FPS</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Output</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for job in jobs %}
+                            <tr class="hover:bg-white/[0.02] transition-colors {% if selected_job and job.id == selected_job.id %}bg-primary/5{% endif %}">
+                                <td class="px-6 py-4">
+                                    <p class="text-white font-semibold">{{ job.display_name }}</p>
+                                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-1">{{ job.camera_id|default:"Auto camera ID" }}</p>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if job.status == 'COMPLETED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% elif job.status == 'FAILED' %}bg-red-500/10 text-red-300 border border-red-500/20{% elif job.status == 'PROCESSING' %}bg-primary/10 text-primary-light border border-primary/20{% else %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% endif %}">
+                                        {{ job.status }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-slate-300">{{ job.frame_count }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ job.average_processing_fps|default:"-" }}</td>
+                                <td class="px-6 py-4 text-slate-300">Violations {{ job.detected_violations }}, Near-miss {{ job.detected_near_misses }}, Warnings {{ job.detected_warnings }}</td>
+                                <td class="px-6 py-4">
+                                    <a href="{% url 'dashboard:video_processing' %}?job={{ job.id }}" class="text-primary-light hover:text-white text-xs font-bold uppercase tracking-widest">Open Live Results</a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-16 text-center text-slate-500">No recorded-video processing jobs have been created yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if selected_job %}
+<script>
+    (() => {
+        const panel = document.getElementById('job-panel');
+        const jobId = panel ? panel.dataset.jobId : '';
+        if (!jobId) return;
+
+        const statusUrl = "{% url 'dashboard:video_processing_status' 0 %}".replace('/0/', `/${jobId}/`);
+        const previewBase = "{% url 'dashboard:job_preview_frame' 0 %}".replace('/0/', `/${jobId}/`);
+        const violationContainer = document.getElementById('job-violations');
+        const jobStatus = document.getElementById('job-status');
+        const jobName = document.getElementById('selected-job-name');
+        const jobSubtitle = document.getElementById('selected-job-subtitle');
+        const jobFrameCount = document.getElementById('job-frame-count');
+        const jobProcessingFps = document.getElementById('job-processing-fps');
+        const jobDetectedViolations = document.getElementById('job-detected-violations');
+        const jobDetectedWarnings = document.getElementById('job-detected-warnings');
+        const jobLog = document.getElementById('job-log');
+        const liveFrame = document.getElementById('job-live-frame');
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function statusBadgeClass(status) {
+            if (status === 'COMPLETED') return 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20';
+            if (status === 'FAILED') return 'bg-red-500/10 text-red-300 border border-red-500/20';
+            if (status === 'PROCESSING') return 'bg-primary/10 text-primary-light border border-primary/20';
+            return 'bg-amber-500/10 text-amber-300 border border-amber-500/20';
+        }
+
+        function reviewBadgeClass(status) {
+            if (status === 'APPROVED') return 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20';
+            if (status === 'REJECTED') return 'bg-red-500/10 text-red-300 border border-red-500/20';
+            return 'bg-amber-500/10 text-amber-300 border border-amber-500/20';
+        }
+
+        function renderViolations(violations) {
+            if (!violations.length) {
+                violationContainer.innerHTML = '<div class="py-20 text-center text-slate-500">No violations have been detected for the selected video yet.</div>';
+                return;
+            }
+
+            violationContainer.innerHTML = violations.map((violation) => {
+                const evidence = violation.evidence_url
+                    ? `<a href="${escapeHtml(violation.evidence_url)}" target="_blank" rel="noopener noreferrer" class="block w-full bg-black"><img src="${escapeHtml(violation.evidence_url)}" alt="Evidence" class="w-full max-h-[28rem] object-contain bg-black"></a>`
+                    : '';
+                const fineText = violation.fine_amount ? `INR ${escapeHtml(violation.fine_amount)}` : 'Not assessed';
+                return `
+                    <div class="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
+                        ${evidence}
+                        <div class="p-4 space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">${escapeHtml(violation.type)}</h3>
+                                    <p class="text-[10px] uppercase tracking-widest text-slate-500 mt-2">${escapeHtml(violation.timestamp)} | ${escapeHtml(violation.location)}</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-2">
+                                    <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest bg-white/5 text-slate-300 border border-white/10">${escapeHtml(violation.payment_status)}</span>
+                                    <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest ${reviewBadgeClass(violation.review_status)}">${escapeHtml(violation.review_status)}</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 text-xs">
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Vehicle</p>
+                                    <p class="text-white font-mono">${escapeHtml(violation.vehicle_plate)}</p>
+                                </div>
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Fine Amount</p>
+                                    <p class="text-white">${fineText}</p>
+                                </div>
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Severity</p>
+                                    <p class="text-white">${escapeHtml(violation.severity)}</p>
+                                </div>
+                                <div class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                                    <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2">Actions</p>
+                                    <div class="space-y-2">
+                                        <a href="${escapeHtml(violation.review_url)}" class="block text-primary-light hover:text-white font-bold uppercase tracking-widest text-[10px]">Open Review</a>
+                                        ${violation.evidence_url ? `<a href="${escapeHtml(violation.evidence_url)}" target="_blank" rel="noopener noreferrer" class="block text-white hover:text-primary-light font-bold uppercase tracking-widest text-[10px]">Open Full Evidence</a>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function refreshJobStatus() {
+            try {
+                const response = await fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok) return;
+                const payload = await response.json();
+                const job = payload.job;
+
+                if (jobName) jobName.textContent = job.display_name;
+                if (jobSubtitle) jobSubtitle.textContent = `Camera ${job.camera_id || 'AUTO'} | Location ${job.location} | Created ${job.created_at}`;
+                if (jobStatus) {
+                    jobStatus.className = `px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${statusBadgeClass(job.status)}`;
+                    jobStatus.textContent = job.status;
+                }
+                if (jobFrameCount) jobFrameCount.textContent = job.frame_count;
+                if (jobProcessingFps) jobProcessingFps.textContent = job.average_processing_fps || 0;
+                if (jobDetectedViolations) jobDetectedViolations.textContent = job.detected_violations;
+                if (jobDetectedWarnings) jobDetectedWarnings.textContent = job.detected_warnings;
+                if (jobLog) jobLog.textContent = job.error_message || job.processing_log || 'Waiting for processing updates.';
+                if (liveFrame) liveFrame.src = `${previewBase}?ts=${Date.now()}`;
+
+                renderViolations(payload.violations || []);
+
+                if (['QUEUED', 'PROCESSING', 'UPLOADING'].includes(job.status)) {
+                    window.setTimeout(refreshJobStatus, 4000);
+                }
+            } catch (error) {
+                window.setTimeout(refreshJobStatus, 6000);
+            }
+        }
+
+        refreshJobStatus();
+    })();
+</script>
+{% endif %}
+{% endblock %}

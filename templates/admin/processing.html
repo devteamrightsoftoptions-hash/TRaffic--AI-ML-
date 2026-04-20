@@ -1,0 +1,432 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+
+{% block title %}Processing #{{ upload.id }}{% endblock %}
+{% block header_title %}Live Video Analysis{% endblock %}
+
+{% block admin_content %}
+<div class="mx-auto max-w-7xl space-y-6">
+
+    <!-- Top bar -->
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <h1 class="text-3xl font-black tracking-tight text-slate-900">Upload #{{ upload.id }} — Live Analysis</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                {{ upload.junction.name|default:"No junction" }}{% if upload.junction.location %} · {{ upload.junction.location }}{% endif %}
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <a href="{% url 'admin_panel:upload' %}"
+               class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                <i data-lucide="upload" class="h-4 w-4"></i><span>Upload Another</span>
+            </a>
+            <a href="{% url 'admin_panel:violations' %}?upload_id={{ upload.id }}"
+               class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-indigo-600">
+                <i data-lucide="alert-triangle" class="h-4 w-4"></i><span>View Violations</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ── Main two-column layout ── -->
+    <div class="grid gap-6 xl:grid-cols-[1.6fr,1fr]">
+
+        <!-- LEFT: frame + per-frame events -->
+        <div class="space-y-5">
+
+            <!-- Live frame panel -->
+            <div class="overflow-hidden rounded-[2rem] bg-slate-950 border border-slate-800 shadow-xl">
+
+                <!-- Header bar -->
+                <div class="flex items-center justify-between px-5 py-3 bg-slate-900 border-b border-white/5">
+                    <div class="flex items-center gap-3">
+                        <span id="liveDot" class="h-2.5 w-2.5 rounded-full {% if upload.status == 'processing' %}bg-emerald-400 animate-pulse{% elif upload.status == 'completed' %}bg-emerald-500{% else %}bg-slate-500{% endif %}"></span>
+                        <span class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-300">Live Processing Frame</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="signalBadge" class="rounded-full px-3 py-1 text-[10px] font-black uppercase
+                            {% if signal_state == 'red' %}bg-rose-900 text-rose-300
+                            {% elif signal_state == 'green' %}bg-emerald-900 text-emerald-300
+                            {% else %}bg-slate-700 text-slate-400{% endif %}">
+                            Signal: {{ signal_state|upper }}
+                        </span>
+                        <span id="statusBadge" class="rounded-full px-3 py-1 text-[10px] font-black uppercase
+                            {% if upload.status == 'completed' %}bg-emerald-900 text-emerald-300
+                            {% elif upload.status == 'failed' %}bg-rose-900 text-rose-300
+                            {% elif upload.status == 'processing' %}bg-indigo-900 text-indigo-300
+                            {% else %}bg-slate-700 text-slate-300{% endif %}">
+                            {{ upload.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Frame image -->
+                <div class="relative bg-slate-950 flex items-center justify-center" style="min-height:360px">
+                    <img id="liveFrameImg"
+                         {% if preview_image_url %}src="{{ preview_image_url }}"{% endif %}
+                         alt="Current frame"
+                         class="w-full object-contain max-h-[500px] {% if not preview_image_url %}hidden{% endif %}"
+                         onerror="this.style.display='none';document.getElementById('framePlaceholder').classList.remove('hidden')">
+                    <div id="framePlaceholder" class="absolute inset-0 {% if preview_image_url %}hidden{% endif %} flex flex-col items-center justify-center gap-3 text-slate-700">
+                        <i data-lucide="film" class="w-12 h-12"></i>
+                        <p class="text-xs font-black uppercase tracking-widest">Waiting for first frame...</p>
+                    </div>
+                </div>
+
+                <!-- Progress bar -->
+                <div class="bg-slate-900 border-t border-white/5 px-5 py-3">
+                    <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                        <span id="statusLabel">{{ upload.get_status_display }}</span>
+                        <span id="progressText">{{ progress_percent }}%</span>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-slate-800">
+                        <div id="progressBar" class="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                             style="width:{{ progress_percent }}%"></div>
+                    </div>
+                    <p id="frameCounter" class="mt-2 text-[10px] text-slate-500 font-bold">
+                        Frame {{ current_frame }} of {{ upload.total_frames|default:0 }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- ── Per-frame detections (updates every poll) ── -->
+            <div class="rounded-[2rem] overflow-hidden border border-slate-100 bg-white shadow-sm">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Current Frame Detections</p>
+                        <p class="mt-1 text-xs text-slate-500">What the AI found in the frame shown above.</p>
+                    </div>
+                    <span id="frameEventCount" class="text-[10px] font-black text-slate-400">0 events</span>
+                </div>
+
+                <!-- Per-frame event cards -->
+                <div id="frameEventsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5">
+                    <!-- populated by JS -->
+                    <div id="noFrameEvents" class="col-span-full py-8 text-center text-sm text-slate-400">
+                        No violations detected in this frame.
+                    </div>
+                </div>
+
+                <!-- Tracked vehicles row -->
+                <div id="trackedVehiclesRow" class="px-5 pb-5 hidden">
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 mb-3">Tracked Vehicles This Frame</p>
+                    <div id="trackedVehiclesList" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Notes / completed actions -->
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 mb-3">Processing Notes</p>
+                <p id="processingNotes" class="text-sm leading-6 text-slate-600">{{ upload.processing_notes|default:"Waiting to start..." }}</p>
+            </div>
+
+            <!-- Completed actions (shown when done) -->
+            <div id="completedActions" class="{% if upload.status == 'completed' or upload.status == 'failed' %}flex{% else %}hidden{% endif %} flex-wrap gap-3">
+                <a href="{% url 'admin_panel:violations' %}?upload_id={{ upload.id }}"
+                   class="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-emerald-700 shadow-lg shadow-emerald-50">
+                    <i data-lucide="check-circle" class="h-4 w-4"></i><span>Review Violations &amp; Challans</span>
+                </a>
+                <a href="{% url 'detection:results' upload.id %}"
+                   class="flex-1 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-xs font-black uppercase tracking-widest text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600">
+                    <i data-lucide="file-search" class="h-4 w-4"></i><span>Full Detection Report</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- RIGHT: stats + rolling violation log -->
+        <div class="space-y-5">
+
+            <!-- Stats -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm text-center">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Vehicles</p>
+                    <p id="vehiclesDetected" class="mt-2 text-3xl font-black text-slate-900">{{ upload.vehicles_detected }}</p>
+                </div>
+                <div class="rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm text-center">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Pedestrians</p>
+                    <p id="pedestriansDetected" class="mt-2 text-3xl font-black text-slate-900">{{ upload.pedestrians_detected }}</p>
+                </div>
+                <div class="rounded-[2rem] border border-rose-50 bg-rose-50 p-5 shadow-sm text-center">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-rose-400">Violations</p>
+                    <p id="violationsDetected" class="mt-2 text-3xl font-black text-rose-600">{{ upload.violations_detected }}</p>
+                </div>
+                <div class="rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm text-center">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Frames</p>
+                    <p id="totalFrames" class="mt-2 text-3xl font-black text-slate-900">{{ upload.total_frames|default:0 }}</p>
+                </div>
+            </div>
+
+            <!-- Upload details -->
+            <div class="rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 mb-4">Upload Details</p>
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between border-b border-slate-100 pb-3">
+                        <span class="font-black text-slate-800">Junction</span>
+                        <span class="text-slate-600 text-right">{{ upload.junction.name|default:"—" }}</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-100 pb-3">
+                        <span class="font-black text-slate-800">Location</span>
+                        <span class="text-slate-600 text-right max-w-[160px]">{{ upload.junction.location|default:"—" }}</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-100 pb-3">
+                        <span class="font-black text-slate-800">Uploaded By</span>
+                        <span class="text-slate-600">{{ upload.uploaded_by.username }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-black text-slate-800">Started At</span>
+                        <span class="text-slate-600">{{ upload.upload_date|date:"d M Y H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rolling violation log -->
+            <div class="rounded-[2rem] overflow-hidden border border-slate-100 bg-white shadow-sm flex flex-col" style="max-height:540px">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Violation Log</p>
+                    <span id="logCount" class="text-[10px] font-black text-slate-400">0 violations</span>
+                </div>
+                <div id="violationLog" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                    {% for v in recent_violations %}
+                    <div class="px-5 py-3 hover:bg-slate-50/60 transition-colors">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-mono text-sm font-black
+                                {% if 'UNREAD' in v.vehicle %}text-amber-500{% else %}text-indigo-600{% endif %}">
+                                {{ v.vehicle }}
+                            </span>
+                            <span class="text-[10px] font-bold text-slate-400">F#{{ v.frame_number }}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 font-bold">{{ v.type }}</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] text-slate-400">Conf: {{ v.confidence|floatformat:0 }}%</span>
+                            {% if v.challan_number %}
+                            <span class="text-[10px] font-black text-emerald-600">{{ v.challan_number }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div id="noLogMsg" class="p-8 text-center text-sm text-slate-400">No violations logged yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endblock admin_content %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+const API_STATUS_URL  = '{% url "detection:api_status" upload.id %}';
+const API_PREVIEW_URL = '{% url "detection:api_preview" upload.id %}';
+let isActive = true;   // stop polling once done
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function el(id) { return document.getElementById(id); }
+
+const TYPE_COLORS = {
+    red_light:       'bg-rose-50 text-rose-600 border-rose-100',
+    overspeeding:    'bg-orange-50 text-orange-600 border-orange-100',
+    unsafe_behavior: 'bg-amber-50 text-amber-600 border-amber-100',
+    wrong_side:      'bg-purple-50 text-purple-600 border-purple-100',
+    near_miss:       'bg-red-50 text-red-700 border-red-100',
+};
+function typeColor(key) { return TYPE_COLORS[key] || 'bg-slate-100 text-slate-600 border-slate-200'; }
+
+// ── Refresh live frame image ──────────────────────────────────────────────────
+function refreshFrame(previewUrl) {
+    const img = el('liveFrameImg');
+    if (!previewUrl) {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+        el('framePlaceholder').classList.remove('hidden');
+        return;
+    }
+    img.src = previewUrl;
+    img.classList.remove('hidden');
+    img.style.display = '';
+    el('framePlaceholder').classList.add('hidden');
+}
+
+// ── Render per-frame events below the image ───────────────────────────────────
+function renderFrameEvents(events) {
+    const grid   = el('frameEventsGrid');
+    const noMsg  = el('noFrameEvents');
+    const count  = el('frameEventCount');
+
+    count.textContent = `${events.length} event${events.length !== 1 ? 's' : ''}`;
+
+    if (!events.length) {
+        noMsg.classList.remove('hidden');
+        // Remove all cards except the placeholder
+        Array.from(grid.children).forEach(c => { if (c !== noMsg) c.remove(); });
+        return;
+    }
+    noMsg.classList.add('hidden');
+
+    // Rebuild cards
+    Array.from(grid.children).forEach(c => { if (c !== noMsg) c.remove(); });
+    events.forEach(ev => {
+        const plateCls = ev.plate_number.startsWith('UNREAD') ? 'text-amber-500' : 'text-cyan-600';
+        const tc = typeColor(ev.type);
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border border-slate-100 bg-slate-50 p-4 space-y-2';
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2 py-1 rounded-lg text-[10px] font-black uppercase border ${tc}">
+                    ${ev.type.replace(/_/g,' ')}
+                </span>
+                <span class="text-[10px] font-bold text-slate-400">F#${ev.frame_number}</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <i data-lucide="credit-card" class="w-4 h-4 text-slate-300 shrink-0"></i>
+                <span class="font-mono text-sm font-black ${plateCls}">${ev.plate_number}</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400 font-bold">
+                <span>${ev.description || ''}</span>
+                <span>Conf: ${Math.round((ev.confidence || 0) * 100)}%</span>
+            </div>`;
+        grid.appendChild(card);
+    });
+    // Re-init lucide icons for new DOM nodes
+    if (window.lucide) lucide.createIcons();
+}
+
+// ── Render tracked vehicles chips ─────────────────────────────────────────────
+function renderTrackedVehicles(vehicles) {
+    const row  = el('trackedVehiclesRow');
+    const list = el('trackedVehiclesList');
+    if (!vehicles || !vehicles.length) { row.classList.add('hidden'); return; }
+    row.classList.remove('hidden');
+    list.innerHTML = vehicles.map(v => {
+        const plate = v.plate_number || `TRACK-${v.track_id || '?'}`;
+        const cls = plate.startsWith('UNREAD') ? 'bg-amber-50 text-amber-600 border-amber-100' : 'bg-indigo-50 text-indigo-600 border-indigo-100';
+        const type = v.vehicle_type ? `<span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">${v.vehicle_type}</span>` : '';
+        return `<span class="inline-flex items-center gap-2 rounded-xl border ${cls} px-3 py-1.5 font-mono text-xs font-black">${plate}${type}</span>`;
+    }).join('');
+}
+
+// ── Render rolling violation log ──────────────────────────────────────────────
+function renderLog(violations) {
+    const log   = el('violationLog');
+    const count = el('logCount');
+    count.textContent = `${violations.length} violation${violations.length !== 1 ? 's' : ''}`;
+
+    if (!violations.length) {
+        log.innerHTML = '<div id="noLogMsg" class="p-8 text-center text-sm text-slate-400">No violations logged yet.</div>';
+        return;
+    }
+
+    log.innerHTML = violations.map(v => {
+        const plateCls = v.vehicle.startsWith('UNREAD') ? 'text-amber-500' : 'text-indigo-600';
+        return `
+        <div class="px-5 py-3 hover:bg-slate-50/60 transition-colors">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-mono text-sm font-black ${plateCls}">${v.vehicle}</span>
+                <span class="text-[10px] font-bold text-slate-400">F#${v.frame_number}</span>
+            </div>
+            <p class="text-xs text-slate-600 font-bold">${v.type}</p>
+            <div class="flex items-center gap-2 mt-1">
+                <span class="text-[10px] text-slate-400">Conf: ${Math.round((v.confidence||0)*100)}%</span>
+                ${v.challan_number ? `<span class="text-[10px] font-black text-emerald-600">${v.challan_number}</span>` : ''}
+                <span class="px-2 py-0.5 rounded text-[10px] font-black ${v.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600' : 'bg-indigo-50 text-indigo-600'}">${v.status_label}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// ── Update status UI ─────────────────────────────────────────────────────────
+function updateStatusUI(data) {
+    el('statusLabel').textContent   = data.status_label || data.status;
+    el('progressText').textContent  = `${data.progress_percent ?? 0}%`;
+    el('progressBar').style.width   = `${data.progress_percent ?? 0}%`;
+    el('frameCounter').textContent  = `Frame ${data.current_frame || 0} of ${data.total_frames || 0}`;
+    el('processingNotes').textContent = data.notes || 'Processing...';
+    el('vehiclesDetected').textContent   = data.vehicles_detected;
+    el('pedestriansDetected').textContent = data.pedestrians_detected;
+    el('violationsDetected').textContent = data.violations_detected;
+    el('totalFrames').textContent    = data.total_frames || 0;
+
+    // Signal badge
+    const sig = (data.signal_state || 'unknown').toLowerCase();
+    const sb  = el('signalBadge');
+    sb.textContent = `Signal: ${sig.toUpperCase()}`;
+    sb.className = 'rounded-full px-3 py-1 text-[10px] font-black uppercase ' +
+        (sig === 'red'   ? 'bg-rose-900 text-rose-300' :
+         sig === 'green' ? 'bg-emerald-900 text-emerald-300' :
+                           'bg-slate-700 text-slate-400');
+
+    // Status badge
+    const badge = el('statusBadge');
+    badge.textContent = data.status_label || data.status;
+    badge.className = 'rounded-full px-3 py-1 text-[10px] font-black uppercase ' +
+        (data.status === 'completed' ? 'bg-emerald-900 text-emerald-300' :
+         data.status === 'failed'    ? 'bg-rose-900 text-rose-300' :
+         data.status === 'processing'? 'bg-indigo-900 text-indigo-300' :
+                                       'bg-slate-700 text-slate-300');
+
+    // Live dot
+    const dot = el('liveDot');
+    dot.className = 'h-2.5 w-2.5 rounded-full ' +
+        (data.status === 'processing' ? 'bg-emerald-400 animate-pulse' :
+         data.status === 'completed'  ? 'bg-emerald-500' : 'bg-slate-500');
+
+    // Show action buttons when done
+    if (data.status === 'completed' || data.status === 'failed') {
+        el('completedActions').classList.remove('hidden');
+        el('completedActions').style.display = 'flex';
+    }
+}
+
+// ── Main poll loop ────────────────────────────────────────────────────────────
+async function poll() {
+    try {
+        const res  = await fetch(API_STATUS_URL, { cache: 'no-store' });
+        if (res.status === 404) {
+            isActive = false;
+            el('statusLabel').textContent = 'Removed';
+            el('processingNotes').textContent = 'This upload was removed during reset or cleanup. Open Upload Video to start a fresh run.';
+            el('statusBadge').textContent = 'Removed';
+            el('statusBadge').className = 'rounded-full px-3 py-1 text-[10px] font-black uppercase bg-slate-700 text-slate-300';
+            refreshFrame(null);
+            renderFrameEvents([]);
+            renderTrackedVehicles([]);
+            renderLog([]);
+            el('completedActions').classList.remove('hidden');
+            el('completedActions').style.display = 'flex';
+            return;
+        }
+        if (!res.ok) {
+            throw new Error(`Unexpected status ${res.status}`);
+        }
+        const data = await res.json();
+
+        updateStatusUI(data);
+
+        // Refresh frame image from API-provided URL (has mtime cache busting)
+        refreshFrame(data.preview_image_url || null);
+
+        // Per-frame events
+        renderFrameEvents(data.current_frame_events || []);
+
+        // Tracked vehicles chips
+        renderTrackedVehicles(data.tracked_vehicles || []);
+
+        // Rolling log
+        renderLog(data.recent_violations || []);
+
+        // Schedule next poll
+        if (data.status === 'processing' || data.status === 'pending') {
+            setTimeout(poll, 1200);
+        } else {
+            isActive = false;
+        }
+    } catch(err) {
+        console.error('Poll error:', err);
+        if (isActive) setTimeout(poll, 3000);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', poll);
+</script>
+{% endblock extra_js %}

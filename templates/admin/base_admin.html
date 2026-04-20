@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .sidebar { background-color: #0f172a; } /* Slate 900 */
+    .sidebar-active {
+        background-color: #1e293b; /* Slate 800 */
+        color: #6366f1; /* Indigo 500 */
+        border-right: 4px solid #6366f1;
+    }
+    .sidebar-item:hover:not(.sidebar-active) {
+        background-color: #1e293b;
+        color: white;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+</style>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen text-slate-700 -mt-20 -mx-6 lg:-mx-10 overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar fixed left-0 top-0 h-screen z-50 transition-all duration-300 w-0 -translate-x-full lg:w-72 lg:translate-x-0 overflow-hidden flex flex-col text-slate-400">
+        <!-- Sidebar Header -->
+        <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-white text-lg font-black tracking-tighter leading-none">Traffic<span class="text-indigo-500">Admin</span></span>
+                    <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-500 mt-1">Control Panel</span>
+                </div>
+            </a>
+            <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <nav class="flex-1 px-3 mt-6 space-y-1 overflow-y-auto custom-scroll">
+            <p class="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 mb-2 mt-4">Main Menu</p>
+            
+            <a href="{% url 'admin_panel:dashboard' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'dashboard' %}sidebar-active{% endif %}">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="{% url 'admin_panel:monitor' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'monitor' %}sidebar-active{% endif %}">
+                <i data-lucide="activity" class="w-5 h-5"></i>
+                <span>Live Monitor</span>
+            </a>
+
+            <a href="{% url 'admin_panel:upload' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'upload' %}sidebar-active{% endif %}">
+                <i data-lucide="video" class="w-5 h-5"></i>
+                <span>Upload Video</span>
+            </a>
+
+            <a href="{% url 'admin_panel:violations' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'violations' %}sidebar-active{% endif %}">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                <span>Violations</span>
+            </a>
+
+            <p class="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 mb-2 mt-8">Operations</p>
+
+            <a href="{% url 'admin_panel:drivers' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'drivers' %}sidebar-active{% endif %}">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span>Driver Profiles</span>
+            </a>
+
+            <a href="{% url 'admin_panel:blacklist' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'blacklist' %}sidebar-active{% endif %}">
+                <i data-lucide="shield-x" class="w-5 h-5"></i>
+                <span>Blacklist Management</span>
+            </a>
+
+            <a href="{% url 'admin_panel:challans' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'challans' %}sidebar-active{% endif %}">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span>Challans</span>
+            </a>
+
+            <p class="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 mb-2 mt-8">Intelligence</p>
+
+            <a href="{% url 'admin_panel:reports' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'reports' or request.resolver_match.url_name == 'reports_export' %}sidebar-active{% endif %}">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span>Reports & Analytics</span>
+            </a>
+
+            <a href="{% url 'admin_panel:heatmap' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'heatmap' %}sidebar-active{% endif %}">
+                <i data-lucide="map" class="w-5 h-5"></i>
+                <span>Risk Heatmap</span>
+            </a>
+
+            <a href="{% url 'admin_panel:junctions' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if request.resolver_match.url_name == 'junctions' %}sidebar-active{% endif %}">
+                <i data-lucide="traffic-cone" class="w-5 h-5"></i>
+                <span>Junctions</span>
+            </a>
+
+            <a href="{% url 'admin_panel:citizen_reports' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all {% if 'citizen_report' in request.resolver_match.url_name %}sidebar-active{% endif %}">
+                <i data-lucide="flag" class="w-5 h-5"></i>
+                <span class="flex-1">Citizen Reports</span>
+                {% if pending_citizen_reports_count %}
+                <span class="px-2 py-0.5 rounded-lg bg-amber-500 text-[10px] text-white animate-pulse">{{ pending_citizen_reports_count }}</span>
+                {% endif %}
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 mt-auto border-t border-slate-800">
+            <a href="{% url 'accounts:logout' %}" class="flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold text-rose-400 hover:bg-rose-500/10 transition-all">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/60 z-40 hidden transition-opacity lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Main Wrapper -->
+    <div class="flex-1 flex flex-col lg:ml-72 min-h-screen">
+        
+        <!-- Top Navbar -->
+        <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <button onclick="toggleSidebar()" class="p-2 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors lg:hidden">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <div class="flex flex-col">
+                    <h2 class="text-xl font-black text-slate-900 tracking-tighter">
+                        {% block header_title %}Admin Overview{% endblock %}
+                    </h2>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest hidden sm:block">Traffic Monitoring System</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Notifications -->
+                <div class="relative group">
+                    <button class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 border border-slate-100 hover:bg-slate-100 transition-all">
+                        <i data-lucide="bell" class="w-5 h-5 text-slate-500"></i>
+                        <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white"></span>
+                    </button>
+                </div>
+                
+                <!-- Admin Profile Dropdown -->
+                <div class="flex items-center space-x-3 pl-4 border-l border-slate-200">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-sm font-black text-slate-900">{{ user.username }}</p>
+                        <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">Authority Admin</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-black shadow-lg shadow-indigo-100">
+                        {{ user.username|slice:":1"|upper }}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="p-6 lg:p-10 flex-1">
+            {% if messages %}
+            <div class="mb-8 space-y-4">
+                {% for message in messages %}
+                <div class="flex items-center justify-between p-4 rounded-2xl border 
+                    {% if message.tags == 'success' %}bg-emerald-50 border-emerald-100 text-emerald-700
+                    {% elif message.tags == 'error' %}bg-rose-50 border-rose-100 text-rose-700
+                    {% else %}bg-indigo-50 border-indigo-100 text-indigo-700{% endif %}">
+                    <div class="flex items-center space-x-3">
+                        <i data-lucide="{% if message.tags == 'success' %}check-circle{% else %}info{% endif %}" class="w-5 h-5"></i>
+                        <p class="font-bold text-sm">{{ message }}</p>
+                    </div>
+                    <button class="opacity-50 hover:opacity-100" onclick="this.parentElement.remove()"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block admin_content %}{% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="px-10 py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest border-t border-slate-100 flex flex-col sm:flex-row justify-between items-center bg-white">
+            <p>&copy; 2026 Inteliggent Smart Traffic System • Internal Dept.</p>
+            <div class="flex space-x-6 mt-4 sm:mt-0">
+                <a href="#" class="hover:text-indigo-600 transition-colors">Security Logs</a>
+                <a href="#" class="hover:text-indigo-600 transition-colors">System Health</a>
+            </div>
+        </footer>
+    </div>
+
+{% block extra_js %}
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (sidebar.classList.contains('-translate-x-full')) {
+            sidebar.classList.remove('-translate-x-full', 'w-0');
+            sidebar.classList.add('translate-x-0', 'w-72');
+            overlay.classList.remove('hidden');
+        } else {
+            sidebar.classList.add('-translate-x-full', 'w-0');
+            sidebar.classList.remove('translate-x-0', 'w-72');
+            overlay.classList.add('hidden');
+        }
+    }
+
+    window.addEventListener('pageshow', function(event) {
+        const navEntry = window.performance && window.performance.getEntriesByType
+            ? window.performance.getEntriesByType('navigation')[0]
+            : null;
+        const restoredFromHistory = !!event.persisted || (navEntry && navEntry.type === 'back_forward');
+        if (restoredFromHistory) {
+            window.location.reload();
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

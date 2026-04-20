@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login | Smart Traffic Safety System{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: radial-gradient(circle at top right, #eef2ff, #f8fafc);
+    }
+    .auth-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .input-focus:focus {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col items-center justify-center p-6 sm:p-12 relative overflow-hidden">
+    <!-- Decorative background elements -->
+    <div class="absolute top-[-10%] right-[-5%] w-96 h-96 bg-indigo-500/10 rounded-full blur-[100px]"></div>
+    <div class="absolute bottom-[-10%] left-[-5%] w-80 h-80 bg-purple-500/10 rounded-full blur-[80px]"></div>
+
+    <!-- Minimal Navbar / Logo -->
+    <div class="mb-8 text-center animate-fade-in">
+        <a href="/" class="flex items-center justify-center space-x-3 mb-2">
+            <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-xl rotate-3">
+                <i data-lucide="traffic-cone" class="w-7 h-7"></i>
+            </div>
+            <span class="text-3xl font-black text-slate-900 tracking-tighter">Smart<span class="text-indigo-600">Traffic</span></span>
+        </a>
+    </div>
+
+    <!-- Login Card -->
+    <div class="w-full max-w-[460px] auth-card p-8 sm:p-10 rounded-[2.5rem] shadow-[0_20px_60px_-15px_rgba(79,70,229,0.15)] relative z-10 transition-all hover:shadow-[0_25px_70px_-10px_rgba(79,70,229,0.2)]">
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Welcome Back</h1>
+            <p class="text-slate-500 font-light">Access your smart traffic safety dashboard</p>
+        </div>
+
+        {% if form.errors %}
+        <div class="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-600 text-sm flex items-start space-x-3">
+            <i data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+            <div>
+                <p class="font-bold mb-1">Please fix the following:</p>
+                <ul class="list-disc list-inside">
+                    {% for field, errors in form.errors.items %}
+                        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <form method="POST" class="space-y-6">
+            {% csrf_token %}
+            
+            <!-- Email / Username -->
+            <div class="space-y-2">
+                <label class="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">Email or Username</label>
+                <div class="relative group">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </div>
+                    <input type="text" name="username" required autocomplete="username"
+                        class="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none transition-all input-focus text-slate-700 font-medium"
+                        placeholder="Enter username or email">
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center px-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Password</label>
+                    <a href="#" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 transition-colors">Forgot Password?</a>
+                </div>
+                <div class="relative group">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <input type="password" name="password" id="password-field" required autocomplete="current-password"
+                        class="w-full pl-11 pr-12 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none transition-all input-focus text-slate-700 font-medium"
+                        placeholder="••••••••">
+                    <button type="button" onclick="togglePassword('password-field', this)"
+                        class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors">
+                        <i data-lucide="eye" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remember Me -->
+            <div class="flex items-center space-x-3 px-1">
+                <div class="flex items-center">
+                    <input type="checkbox" id="remember" name="remember" class="w-5 h-5 rounded-lg border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer">
+                </div>
+                <label for="remember" class="text-sm text-slate-500 font-medium cursor-pointer select-none">Remember this device</label>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" 
+                class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-lg shadow-xl shadow-indigo-100 hover:shadow-indigo-200 transition-all transform hover:scale-[1.01] flex items-center justify-center space-x-3">
+                <span>Login</span>
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </form>
+
+        <div class="mt-10 pt-8 border-t border-slate-100 text-center">
+            <p class="text-slate-500">
+                Don't have an account? 
+                <a href="{% url 'accounts:register' %}" class="text-indigo-600 font-bold hover:text-indigo-800 underline underline-offset-4 transition-all ml-1">Register Now</a>
+            </p>
+        </div>
+    </div>
+
+    <p class="mt-8 text-xs text-slate-400 font-medium tracking-widest uppercase">
+        &copy; 2026 Smart Traffic Safety System
+    </p>
+</div>
+
+{% block extra_js %}
+<script>
+    function togglePassword(fieldId, btn) {
+        const input = document.getElementById(fieldId);
+        const icon = btn.querySelector('i');
+        
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.innerHTML = '<i data-lucide="eye-off" class="w-5 h-5"></i>';
+        } else {
+            input.type = 'password';
+            btn.innerHTML = '<i data-lucide="eye" class="w-5 h-5"></i>';
+        }
+        lucide.createIcons();
+    }
+</script>
+{% endblock %}
+{% endblock %}

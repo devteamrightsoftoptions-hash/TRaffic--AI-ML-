@@ -1,0 +1,33 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('login/', views.login_view, name='login'),
+    path('dashboard/', views.admin_dashboard, name='dashboard'),
+    path('dashboard/live/', views.admin_dashboard_live_api, name='dashboard_live'),
+    path('monitor/', views.admin_live_monitor, name='monitor'),
+    path('monitor/live/', views.admin_live_monitor_api, name='monitor_live'),
+    path('upload/', views.admin_upload_video, name='upload'),
+    path('upload/live/', views.admin_upload_live_api, name='upload_live'),
+    path('processing/<int:upload_id>/', views.admin_processing_status, name='processing'),
+    path('violations/', views.admin_violations, name='violations'),
+    path('violations/live/', views.admin_violations_live_api, name='violations_live'),
+    path('violation/<int:pk>/', views.admin_violation_detail, name='violation_detail'),
+    path('violation/<int:pk>/update-status/', views.admin_violation_update_status, name='violation_update_status'),
+    path('junctions/', views.admin_junctions, name='junctions'),
+    path('junctions/live/', views.admin_junctions_live_api, name='junctions_live'),
+    path('drivers/', views.admin_drivers, name='drivers'),
+    path('drivers/live/', views.admin_drivers_live_api, name='drivers_live'),
+    path('blacklist/', views.admin_blacklist, name='blacklist'),
+    path('blacklist/live/', views.admin_blacklist_live_api, name='blacklist_live'),
+    path('heatmap/', views.admin_heatmap, name='heatmap'),
+    path('heatmap/live/', views.admin_heatmap_live_api, name='heatmap_live'),
+    path('challans/', views.admin_challans, name='challans'),
+    path('challans/live/', views.admin_challans_live_api, name='challans_live'),
+    path('reports/', views.admin_reports, name='reports'),
+    path('reports/live/', views.admin_reports_live_api, name='reports_live'),
+    path('reports/export/', views.admin_reports_export, name='reports_export'),
+    path('driver/<int:pk>/', views.admin_driver_detail, name='driver_detail'),
+    path('citizen-reports/', views.admin_citizen_reports, name='citizen_reports'),
+    path('citizen-reports/<int:pk>/', views.admin_citizen_report_detail, name='citizen_report_detail'),
+]

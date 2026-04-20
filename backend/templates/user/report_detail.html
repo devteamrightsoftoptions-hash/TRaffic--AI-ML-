@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Report Detail | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'user/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <div>
+                <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Citizen Report #{{ report.id }}</h1>
+                <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">{{ report.get_report_type_display }} • {{ report.timestamp|date:"Y-m-d H:i" }}</p>
+            </div>
+            <a href="{% url 'public_portal:my_reports' %}" class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">
+                Back to My Reports
+            </a>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Status</p>
+                    <p class="text-3xl font-display font-bold text-white">{{ report.status }}</p>
+                </div>
+                <div class="glass-card p-6 rounded-2xl border border-white/5 md:col-span-2">
+                    <p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">Location</p>
+                    <p class="text-lg font-display font-bold text-white">{{ report.location }}</p>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-7">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Description</h2>
+                        </div>
+                        <div class="p-6">
+                            <p class="text-sm text-slate-300 leading-relaxed">{{ report.description }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-span-12 xl:col-span-5">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Attached Evidence</h2>
+                        </div>
+                        <div class="p-6">
+                            {% if report.image %}
+                            <img src="{{ report.image.url }}" alt="Report proof" class="w-full rounded-2xl border border-white/5 object-cover">
+                            {% else %}
+                            <div class="rounded-2xl border border-dashed border-white/10 bg-white/5 min-h-[220px] flex items-center justify-center text-slate-500">
+                                No evidence uploaded for this report.
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

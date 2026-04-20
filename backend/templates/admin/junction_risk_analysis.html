@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Junction Risk Analysis | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Junction Risk Analysis</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Compare violation density, near-misses, and safety scores per junction</p>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Tracked Junctions</p><span class="text-3xl font-display font-bold text-white">{{ junctions|length }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">High Risk</p><span class="text-3xl font-display font-bold text-red-300">{{ high_risk_count }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Moderate Risk</p><span class="text-3xl font-display font-bold text-amber-300">{{ moderate_risk_count }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Top Risk Junction</p><span class="text-lg font-display font-bold text-white">{% if top_junction %}{{ top_junction.name }}{% else %}N/A{% endif %}</span></div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-widest">Junction Risk Table</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-white/5 border-b border-white/10">
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Junction</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Density Score</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Violations</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Near-Misses</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Risk Factor</th>
+                                <th class="px-6 py-4 font-bold text-slate-400 uppercase tracking-widest text-[10px]">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for j in junctions %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-6 py-4 text-white font-semibold">{{ j.name }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ j.density_score }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ j.violation_count }}</td>
+                                <td class="px-6 py-4 text-slate-300">{{ j.near_miss_count }}</td>
+                                <td class="px-6 py-4">
+                                    <div class="w-48 h-2 rounded-full bg-white/5 overflow-hidden">
+                                        <div class="h-full rounded-full {% if j.risk_factor > 80 %}bg-red-400{% elif j.risk_factor > 40 %}bg-amber-400{% else %}bg-emerald-400{% endif %}" style="width: {{ j.risk_factor }}%;"></div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {% if j.risk_factor > 80 %}bg-red-500/10 text-red-300 border border-red-500/20{% elif j.risk_factor > 40 %}bg-amber-500/10 text-amber-300 border border-amber-500/20{% else %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/20{% endif %}">
+                                        {{ j.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-20 text-center text-slate-500">No junction risk data is available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-12 gap-8">
+                <div class="col-span-12 xl:col-span-6">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Violation vs Near-Miss Correlation</h2>
+                        </div>
+                        <div class="p-6 h-[360px]">
+                            <canvas id="riskScatterChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-span-12 xl:col-span-6">
+                    <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                        <div class="p-6 border-b border-white/5 bg-white/5">
+                            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Safety Score by Junction</h2>
+                        </div>
+                        <div class="p-6 h-[360px]">
+                            <canvas id="safetyBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const scatterCtx = document.getElementById('riskScatterChart').getContext('2d');
+    new Chart(scatterCtx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Junction Risk',
+                data: {{ scatter_data|safe }},
+                backgroundColor: '#F87171'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { title: { display: true, text: 'Violation Count', color: '#94A3B8' }, ticks: { color: '#64748B' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { title: { display: true, text: 'Near-Miss Count', color: '#94A3B8' }, ticks: { color: '#64748B' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+            }
+        }
+    });
+
+    const safetyBarCtx = document.getElementById('safetyBarChart').getContext('2d');
+    new Chart(safetyBarCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ safety_labels|safe }},
+            datasets: [{
+                label: 'Safety Score',
+                data: {{ safety_scores|safe }},
+                backgroundColor: '#34D399'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#64748B' }, grid: { display: false }, border: { display: false } },
+                y: { beginAtZero: true, max: 100, ticks: { color: '#64748B' }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } }
+            }
+        }
+    });
+</script>
+{% endblock %}

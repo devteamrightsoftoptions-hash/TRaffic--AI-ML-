@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary: #4f46e5;
+        --primary-light: #818cf8;
+        --secondary: #0ea5e9;
+        --accent: #f59e0b;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --background: #f8fafc;
+        --card-bg: #ffffff;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --border: #e2e8f0;
+    }
+
+    body {
+        background-color: var(--background) !important;
+        color: var(--text-main) !important;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .bg-gradient-mesh {
+        background-color: #f8fafc !important;
+        background-image: 
+            radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.05) 0px, transparent 50%),
+            radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.05) 0px, transparent 50%) !important;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.8) !important;
+        backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
+        color: var(--text-main) !important;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
+    }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        color: var(--text-muted);
+        transition: all 0.2s;
+        gap: 0.75rem;
+    }
+
+    .sidebar-link:hover {
+        background: rgba(79, 70, 229, 0.05);
+        color: var(--primary);
+    }
+
+    .sidebar-link.active {
+        background: var(--primary);
+        color: white;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+    .stat-card {
+        padding: 1.5rem;
+        border-radius: 1rem;
+        background: white;
+        border: 1px solid var(--border);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .stat-card:hover {
+        border-color: var(--primary-light);
+        box-shadow: 0 12px 24px -10px rgba(79, 70, 229, 0.1);
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .status-safe {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-warning {
+        background: #fef9c3;
+        color: #854d0e;
+    }
+
+    .status-danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .text-gradient {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .step-indicator {
+        position: relative;
+        padding-left: 2rem;
+    }
+
+    .step-indicator::before {
+        content: '';
+        position: absolute;
+        left: 0.5rem;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--border);
+    }
+
+    .step-dot {
+        position: absolute;
+        left: 0.25rem;
+        top: 0.5rem;
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 50%;
+        background: var(--primary);
+        border: 2px solid white;
+        z-index: 1;
+    }
+
+    /* Animation */
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-in-up {
+        animation: fadeInUp 0.5s ease-out forwards;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex min-h-[calc(100vh-64px)] overflow-hidden">
+    <!-- Dashboard Sidebar -->
+    <aside class="w-72 bg-white border-r border-slate-200 hidden lg:flex flex-col p-6 gap-8">
+        <div>
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Main Menu</h3>
+            <nav class="space-y-1">
+                <a href="{% url 'public_portal:dashboard_home' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard_home' or request.resolver_match.url_name == 'user_dashboard' %}active{% endif %}">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{% url 'public_portal:driving_activity' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driving_activity' %}active{% endif %}">
+                    <i data-lucide="activity" class="w-5 h-5"></i>
+                    <span>Driving Activity</span>
+                </a>
+                <a href="{% url 'public_portal:violation_history' %}" class="sidebar-link {% if request.resolver_match.url_name == 'violation_history' %}active{% endif %}">
+                    <i data-lucide="file-warning" class="w-5 h-5"></i>
+                    <span>Violations</span>
+                </a>
+                <a href="{% url 'public_portal:user_safety_alerts' %}" class="sidebar-link {% if request.resolver_match.url_name == 'user_safety_alerts' %}active{% endif %}">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span>Safety Alerts</span>
+                </a>
+            </nav>
+        </div>
+
+        <div>
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Analysis</h3>
+            <nav class="space-y-1">
+                <a href="{% url 'public_portal:behavior_analysis' %}" class="sidebar-link {% if request.resolver_match.url_name == 'behavior_analysis' %}active{% endif %}">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span>Behavior Tracking</span>
+                </a>
+                <a href="{% url 'public_portal:blacklist_status' %}" class="sidebar-link {% if request.resolver_match.url_name == 'blacklist_status' %}active{% endif %}">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                    <span>Risk Status</span>
+                </a>
+            </nav>
+        </div>
+
+        <div>
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Account</h3>
+            <nav class="space-y-1">
+                <a href="{% url 'public_portal:notifications' %}" class="sidebar-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+                    <i data-lucide="mail" class="w-5 h-5"></i>
+                    <span>Notifications</span>
+                </a>
+                <a href="{% url 'public_portal:profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span>My Profile</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="mt-auto p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold">
+                    {{ user.username|first|upper }}
+                </div>
+                <div>
+                    <p class="text-sm font-bold text-indigo-900">{{ user.username }}</p>
+                    <p class="text-xs text-indigo-600">{{ profile.vehicle_number }}</p>
+                </div>
+            </div>
+            <p class="text-[10px] text-indigo-400 leading-tight">Your data is being processed in real-time by our AI engine.</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-8 overflow-y-auto bg-slate-50">
+        <div class="max-w-6xl mx-auto">
+            <header class="mb-8 flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-display font-bold text-slate-900 mb-2">{% block page_title %}{{ page_title }}{% endblock %}</h1>
+                    <p class="text-slate-500">Welcome back, <span class="font-semibold text-slate-800">{{ user.username }}</span>. Drive safe today.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right">
+                        <p class="text-xs font-bold text-slate-400 uppercase monitoring-pulse">Live Monitoring Active</p>
+                        <p class="text-lg font-display font-bold text-slate-900">{{ now|date:"H:i" }} | {{ now|date:"d M" }}</p>
+                    </div>
+                </div>
+            </header>
+
+            {% block dashboard_content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% endblock %}

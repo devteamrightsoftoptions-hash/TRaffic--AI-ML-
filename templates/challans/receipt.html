@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Receipt{% endblock %}
+
+{% block content %}
+<section class="px-4 py-6 sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-4xl">
+    <div
+      class="mb-4 rounded-[1.8rem] border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white px-5 py-5 shadow-[0_18px_55px_-42px_rgba(5,150,105,0.45)]">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-100">
+            <i data-lucide="badge-check" class="h-6 w-6"></i>
+          </div>
+          <div>
+            <p class="text-[10px] font-black uppercase tracking-[0.32em] text-emerald-500">Payment Complete</p>
+            <h1 class="mt-1 text-xl font-black tracking-tight text-slate-900 sm:text-2xl">Receipt Ready</h1>
+            <p class="mt-1 text-sm text-slate-500">Payment Successful. The challan payment has been recorded successfully.</p>
+          </div>
+        </div>
+        <div class="rounded-[1.2rem] bg-white px-4 py-3 shadow-sm">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Amount Paid</p>
+          <p class="mt-1 text-2xl font-black text-emerald-600">&#8377;{{ payment.amount_paid }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="overflow-hidden rounded-[1.9rem] border border-slate-200 bg-white shadow-[0_18px_55px_-42px_rgba(15,23,42,0.5)]">
+      <div class="border-b border-slate-100 px-5 py-4">
+        <p class="text-[10px] font-black uppercase tracking-[0.28em] text-slate-400">Receipt Number</p>
+        <p class="mt-1 text-base font-black text-slate-900">{{ payment.receipt_number }}</p>
+      </div>
+
+      <div class="grid gap-3 p-5 sm:grid-cols-2">
+        <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Transaction ID</p>
+          <p class="mt-1 text-sm font-black text-slate-900">{{ payment.transaction_id }}</p>
+        </div>
+        <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Challan Number</p>
+          <p class="mt-1 text-sm font-black text-slate-900">{{ payment.challan.challan_number }}</p>
+        </div>
+        <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Payment Date</p>
+          <p class="mt-1 text-sm font-semibold text-slate-800">{{ payment.payment_date|date:"d M Y H:i" }}</p>
+        </div>
+        <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Payment Method</p>
+          <p class="mt-1 text-sm font-semibold text-slate-800">{{ payment.get_payment_method_display }}</p>
+        </div>
+        <div class="rounded-[1.25rem] bg-slate-50 px-4 py-3 sm:col-span-2">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Vehicle</p>
+          <p class="mt-1 text-sm font-black text-slate-900">{{ payment.challan.violation.vehicle.plate_number }}</p>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 px-5 py-4">
+        <div class="flex flex-wrap gap-2.5">
+          <a href="{% url 'challans:download_receipt' payment.transaction_id %}"
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-[11px] font-black uppercase tracking-[0.18em] text-white transition hover:bg-emerald-700">
+            <i data-lucide="download" class="h-4 w-4"></i>
+            <span>Download Receipt</span>
+          </a>
+          <a href="{% url 'user:challans' %}"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-[0.18em] text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            <span>Back to Challans</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

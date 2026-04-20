@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    .sidebar-active {
+        background-color: #4f46e5;
+        color: white;
+        box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.2);
+    }
+    .sidebar-item:hover:not(.sidebar-active) {
+        background-color: #f1f5f9;
+        color: #4f46e5;
+    }
+    .main-content {
+        transition: all 0.3s ease;
+    }
+    @media (min-width: 1024px) {
+        .sidebar-expanded { width: 280px; }
+        .content-expanded { margin-left: 280px; }
+    }
+</style>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen text-slate-700 -mt-20 -mx-6 lg:-mx-10 overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-screen z-50 bg-white border-r border-slate-200 transition-all duration-300 w-0 -translate-x-full lg:w-72 lg:translate-x-0 overflow-hidden flex flex-col">
+        <!-- Sidebar Header -->
+        <div class="p-6 border-b border-slate-100 mb-6">
+            <a href="/" class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+                    <i data-lucide="traffic-cone" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xl font-black text-slate-900 tracking-tighter">Smart<span class="text-indigo-600">Traffic</span></span>
+            </a>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
+            <a href="{% url 'user:dashboard' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold transition-all {% if request.resolver_match.url_name == 'dashboard' %}sidebar-active{% endif %}">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{% url 'user:violations' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold transition-all {% if request.resolver_match.url_name == 'violations' %}sidebar-active{% endif %}">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                <span>My Violations</span>
+            </a>
+            <a href="{% url 'user:challans' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold transition-all {% if request.resolver_match.url_name == 'challans' %}sidebar-active{% endif %}">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+                <span>My Challans</span>
+            </a>
+            <a href="{% url 'user:alerts' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold transition-all {% if request.resolver_match.url_name == 'alerts' %}sidebar-active{% endif %}">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span>Safety Alerts</span>
+                <span id="user-sidebar-alert-badge" data-user-alert-count class="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] text-white animate-pulse {% if not alerts_count %}hidden{% endif %}">{{ alerts_count|default:0 }}</span>
+            </a>
+            <a href="{% url 'user:report_violation' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold transition-all {% if request.resolver_match.url_name == 'report_violation' %}sidebar-active{% endif %}">
+                <i data-lucide="file-warning" class="w-5 h-5"></i>
+                <span>Report Violation</span>
+            </a>
+            <a href="{% url 'user:profile' %}" class="sidebar-item flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold transition-all {% if request.resolver_match.url_name == 'profile' %}sidebar-active{% endif %}">
+                <i data-lucide="user-circle" class="w-5 h-5"></i>
+                <span>Profile</span>
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 mt-auto border-t border-slate-100">
+            <a href="{% url 'accounts:logout' %}" class="flex items-center space-x-3 px-4 py-3.5 rounded-2xl font-semibold text-rose-500 hover:bg-rose-50 transition-all">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Overlay for mobile sidebar -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden transition-opacity lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Main Wrapper -->
+    <div class="flex-1 flex flex-col lg:ml-72 min-h-screen">
+        
+        <!-- Top Navbar -->
+        <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <button onclick="toggleSidebar()" class="p-2 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors lg:hidden">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <h2 class="text-xl font-bold font-heading text-slate-800">
+                    {% block header_title %}Dashboard{% endblock %}
+                </h2>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Notifications (Optional) -->
+                <button class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors relative">
+                    <i data-lucide="bell" class="w-5 h-5 text-slate-500"></i>
+                    <span id="user-header-alert-dot" data-user-alert-dot class="absolute top-2 right-2 h-2 w-2 rounded-full bg-rose-500 {% if not alerts_count %}hidden{% endif %}"></span>
+                </button>
+                
+                <!-- Profile Dropdown -->
+                <div class="flex items-center space-x-3 pl-4 border-l border-slate-200">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-sm font-bold text-slate-900">{{ user.get_full_name|default:user.username }}</p>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest text-emerald-500">Citizen</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold overflow-hidden shadow-sm">
+                        {% if user.profile.profile_picture %}
+                        <img src="{{ user.profile.profile_picture.url }}" class="w-full h-full object-cover">
+                        {% else %}
+                        {{ user.username|slice:":1"|upper }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="p-6 lg:p-10 flex-1">
+            {% if messages %}
+            <div class="mb-8 space-y-4">
+                {% for message in messages %}
+                <div class="flex items-center space-x-3 p-4 rounded-2xl border 
+                    {% if message.tags == 'success' %}bg-emerald-50 border-emerald-100 text-emerald-700
+                    {% elif message.tags == 'error' %}bg-rose-50 border-rose-100 text-rose-700
+                    {% else %}bg-indigo-50 border-indigo-100 text-indigo-700{% endif %}">
+                    <i data-lucide="{% if message.tags == 'success' %}check-circle{% else %}info{% endif %}" class="w-5 h-5"></i>
+                    <p class="font-bold text-sm">{{ message }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block user_content %}{% endblock %}
+        </main>
+
+        <!-- Dashboard Footer -->
+        <footer class="px-10 py-6 text-slate-400 text-xs border-t border-slate-200 flex justify-between items-center">
+            <p>&copy; 2026 Smart Traffic Safety System</p>
+            <div class="flex space-x-4">
+                <a href="#" class="hover:text-indigo-600 transition-colors">Privacy Policy</a>
+                <a href="#" class="hover:text-indigo-600 transition-colors">Terms of Service</a>
+            </div>
+        </footer>
+    </div>
+
+{% block extra_js %}
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (sidebar.classList.contains('-translate-x-full')) {
+            sidebar.classList.remove('-translate-x-full', 'w-0');
+            sidebar.classList.add('translate-x-0', 'w-72');
+            overlay.classList.remove('hidden');
+        } else {
+            sidebar.classList.add('-translate-x-full', 'w-0');
+            sidebar.classList.remove('translate-x-0', 'w-72');
+            overlay.classList.add('hidden');
+        }
+    }
+
+    function syncUserAlertIndicators(count) {
+        document.querySelectorAll('[data-user-alert-count]').forEach((element) => {
+            if (count > 0) {
+                element.textContent = count;
+                element.classList.remove('hidden');
+            } else {
+                element.textContent = '0';
+                element.classList.add('hidden');
+            }
+        });
+
+        document.querySelectorAll('[data-user-alert-dot]').forEach((element) => {
+            if (count > 0) {
+                element.classList.remove('hidden');
+            } else {
+                element.classList.add('hidden');
+            }
+        });
+    }
+
+    (function startUserLiveSync() {
+        const liveSyncUrl = "{% url 'user:live_state' %}";
+        const autoRefreshPages = new Set(['home', 'dashboard', 'violations', 'violation_detail', 'challans', 'alerts', 'report_violation']);
+        const currentPage = "{{ request.resolver_match.url_name|default:''|escapejs }}";
+        let currentVersion = "{{ live_user_version|default:''|escapejs }}";
+
+        async function pollUserLiveState() {
+            try {
+                const response = await fetch(liveSyncUrl, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const payload = await response.json();
+                syncUserAlertIndicators(payload.alerts_count || 0);
+
+                if (currentVersion && payload.version && payload.version !== currentVersion && autoRefreshPages.has(currentPage)) {
+                    window.location.reload();
+                    return;
+                }
+
+                currentVersion = payload.version || currentVersion;
+            } catch (error) {
+                console.debug('User live sync skipped:', error);
+            }
+        }
+
+        syncUserAlertIndicators({{ alerts_count|default:0 }});
+        pollUserLiveState();
+        window.setInterval(pollUserLiveState, 8000);
+    })();
+</script>
+{% endblock %}
+{% endblock %}

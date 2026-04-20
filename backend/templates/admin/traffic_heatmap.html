@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+
+{% block title %}Traffic Heatmap | TrafficSafety AI{% endblock %}
+
+{% block content %}
+<div class="flex h-screen overflow-hidden">
+    {% include 'admin/sidebar.html' %}
+
+    <main class="flex-1 overflow-y-auto bg-dark flex flex-col">
+        <header class="glass-panel border-b border-white/5 px-8 py-6 sticky top-0 z-10 bg-[#0B0F19]/80 backdrop-blur-xl">
+            <h1 class="text-2xl font-display font-bold text-white tracking-tight uppercase">Traffic Safety Heatmap</h1>
+            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Operational heat view driven by saved junction selection or the admin's current GPS location</p>
+        </header>
+
+        <div class="p-8 space-y-8">
+            <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-2xl border border-white/5 xl:col-span-2 space-y-5">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Heatmap Source</p>
+                        <h2 class="text-lg font-display font-bold text-white">Location Controls</h2>
+                        <p class="text-sm text-slate-400 mt-2">Switch between a saved operational junction and your current GPS location. The heatmap only renders operational points near the active location.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="heatmap-source-mode" class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Location Source</label>
+                            <select id="heatmap-source-mode" class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-primary/40">
+                                <option value="live">Current GPS Location</option>
+                                <option value="saved">Saved Junction</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="junction-select" class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Saved Location</label>
+                            <select id="junction-select" class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-primary/40" {% if not junction_points %}disabled{% endif %}>
+                                <option value="">Choose mapped junction</option>
+                                {% for point in junction_points %}
+                                <option value="{{ point.id }}" {% if selected_junction and selected_junction.id == point.id %}selected{% endif %}>{{ point.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex items-end gap-3">
+                            <button type="button" id="start-admin-location" class="flex-1 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-bold uppercase tracking-widest hover:bg-primary/20 transition-all">Use Live Location</button>
+                            <button type="button" id="focus-active-location" class="px-4 py-3 rounded-xl bg-secondary/10 border border-secondary/20 text-secondary-light text-xs font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all">Focus</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5 md:col-span-2">
+                            <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Active Location Name</p>
+                            <p id="active-location-name" class="text-xl font-display font-bold text-white">Waiting for location</p>
+                            <p id="active-location-meta" class="text-sm text-slate-400 mt-3">Choose a saved junction or allow GPS access to render nearby operational traffic heat points.</p>
+                            <p id="active-location-coords" class="text-[10px] uppercase tracking-widest text-slate-600 mt-3">Coordinates unavailable</p>
+                        </div>
+                        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+                            <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Active Source</p>
+                            <p id="active-source-name" class="text-sm font-bold uppercase tracking-widest text-secondary-light">Live GPS</p>
+                            <p id="heatmap-scope-note" class="text-sm text-slate-400 mt-3">Nearby operational points will be filtered within the active location radius.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl border border-white/5 space-y-5">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Admin Live Location</p>
+                        <p id="admin-location-status" class="text-sm text-slate-300">Waiting for GPS access.</p>
+                        <p id="admin-location-coords" class="text-[10px] uppercase tracking-widest text-slate-600 mt-3">Coordinates unavailable</p>
+                    </div>
+                    <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+                        <p class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Nearest Operational Location</p>
+                        <p id="nearest-admin-junction-name" class="text-lg font-display font-bold text-white">Not available</p>
+                        <p id="nearest-admin-junction-meta" class="text-sm text-slate-400 mt-3">Enable GPS to compare your current position against mapped operational junctions.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Mapped Operational Points</p><span class="text-3xl font-display font-bold text-white">{{ heat_point_count }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Highest Density Junction</p><span class="text-lg font-display font-bold text-white">{{ max_density_location }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Violation Flow</p><span class="text-3xl font-display font-bold text-white">{{ flow_rate }}</span></div>
+                <div class="glass-card p-5 rounded-2xl border border-white/5"><p class="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Feeds Missing Coordinates</p><span class="text-3xl font-display font-bold text-amber-300">{{ feeds_without_coordinates }}</span></div>
+            </section>
+
+            <section class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                        <h2 class="text-xs font-bold text-white uppercase tracking-widest">Heatmap View</h2>
+                        <p class="text-sm text-slate-400 mt-2">Only operational feed coordinates within the active location radius are rendered.</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px] uppercase tracking-widest text-slate-400">
+                        <span class="px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Low</span>
+                        <span class="px-2 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">Medium</span>
+                        <span class="px-2 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/20">High</span>
+                    </div>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div id="heatmap-render-note" class="rounded-2xl border border-white/5 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">Waiting for an active location.</div>
+                    <div id="traffic-heatmap" class="h-[640px] rounded-2xl border border-white/5 overflow-hidden"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://leaflet.github.io/Leaflet.heat/dist/leaflet-heat.js"></script>
+<script>
+    const junctionPoints = {{ junction_points_json|safe|default:"[]" }};
+    const initialSelectedJunction = {{ selected_junction_json|safe|default:"null" }};
+    const heatRadiusKm = 25;
+
+    const map = L.map('traffic-heatmap');
+    const sourceModeSelect = document.getElementById('heatmap-source-mode');
+    const junctionSelect = document.getElementById('junction-select');
+    const startLocationButton = document.getElementById('start-admin-location');
+    const focusActiveButton = document.getElementById('focus-active-location');
+    const locationStatusNode = document.getElementById('admin-location-status');
+    const locationCoordsNode = document.getElementById('admin-location-coords');
+    const nearestNameNode = document.getElementById('nearest-admin-junction-name');
+    const nearestMetaNode = document.getElementById('nearest-admin-junction-meta');
+    const activeLocationNameNode = document.getElementById('active-location-name');
+    const activeLocationMetaNode = document.getElementById('active-location-meta');
+    const activeLocationCoordsNode = document.getElementById('active-location-coords');
+    const activeSourceNameNode = document.getElementById('active-source-name');
+    const heatmapScopeNoteNode = document.getElementById('heatmap-scope-note');
+    const renderNoteNode = document.getElementById('heatmap-render-note');
+
+    let selectedJunctionState = initialSelectedJunction;
+    let liveLocationState = null;
+    let nearestJunctionState = null;
+    let activeReferenceState = null;
+    let heatLayer = null;
+    let markerLayer = L.layerGroup().addTo(map);
+    let userMarker = null;
+    let focusCircle = null;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    map.setView([20.5937, 78.9629], 5);
+
+    if (selectedJunctionState) {
+        sourceModeSelect.value = 'saved';
+    } else {
+        sourceModeSelect.value = 'live';
+    }
+
+    function formatCoord(value) {
+        return Number(value).toFixed(6);
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const earthRadiusKm = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return earthRadiusKm * c;
+    }
+
+    function findJunctionById(id) {
+        return junctionPoints.find((point) => String(point.id) === String(id)) || null;
+    }
+
+    function updateActiveLocationCard(name, meta, coords, sourceName, scopeNote) {
+        activeLocationNameNode.textContent = name;
+        activeLocationMetaNode.textContent = meta;
+        activeLocationCoordsNode.textContent = coords;
+        activeSourceNameNode.textContent = sourceName;
+        heatmapScopeNoteNode.textContent = scopeNote;
+    }
+
+    function updateNearestJunction(referencePoint) {
+        if (!referencePoint || !junctionPoints.length) {
+            nearestJunctionState = null;
+            nearestNameNode.textContent = 'Not available';
+            nearestMetaNode.textContent = 'Enable GPS to compare your current position against mapped operational junctions.';
+            return;
+        }
+
+        let best = null;
+        let bestDistance = Number.POSITIVE_INFINITY;
+        junctionPoints.forEach((point) => {
+            const distance = haversineKm(referencePoint.lat, referencePoint.lon, point.lat, point.lon);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = { ...point, distance };
+            }
+        });
+
+        nearestJunctionState = best;
+        nearestNameNode.textContent = best.name;
+        nearestMetaNode.textContent = `${best.distance.toFixed(2)} km away | Violations ${best.violation_count} | Near-misses ${best.near_miss_count}`;
+    }
+
+    function clearDynamicLayers() {
+        markerLayer.clearLayers();
+        if (heatLayer) {
+            map.removeLayer(heatLayer);
+            heatLayer = null;
+        }
+        if (focusCircle) {
+            map.removeLayer(focusCircle);
+            focusCircle = null;
+        }
+    }
+
+    function renderHeatmapForReference(referencePoint, visiblePoints, sourceLabel) {
+        clearDynamicLayers();
+
+        if (!referencePoint) {
+            renderNoteNode.textContent = 'Choose a saved junction or allow live GPS access to render nearby operational heat points.';
+            map.setView([20.5937, 78.9629], 5);
+            return;
+        }
+
+        if (visiblePoints.length > 0) {
+            heatLayer = L.heatLayer(
+                visiblePoints.map((point) => [point.lat, point.lon, point.intensity]),
+                { radius: 40, blur: 25, maxZoom: 17 }
+            ).addTo(map);
+
+            visiblePoints.forEach((point) => {
+                const marker = L.marker([point.lat, point.lon]);
+                marker.bindPopup(`<b>${point.name}</b><br>Violations ${point.violation_count}<br>Near-misses ${point.near_miss_count}<br>Heat ${point.intensity}`);
+                marker.on('click', () => {
+                    selectedJunctionState = point;
+                    if (junctionSelect) {
+                        junctionSelect.value = String(point.id);
+                    }
+                    if (sourceModeSelect.value === 'saved') {
+                        refreshHeatmap();
+                    }
+                });
+                markerLayer.addLayer(marker);
+            });
+
+            const bounds = L.latLngBounds(visiblePoints.map((point) => [point.lat, point.lon]));
+            bounds.extend([referencePoint.lat, referencePoint.lon]);
+            map.fitBounds(bounds.pad(0.2));
+            renderNoteNode.textContent = `Showing ${visiblePoints.length} operational mapped point(s) within ${heatRadiusKm} km of the ${sourceLabel.toLowerCase()}.`;
+        } else {
+            map.setView([referencePoint.lat, referencePoint.lon], 14);
+            renderNoteNode.textContent = `No operational mapped points are available within ${heatRadiusKm} km of the ${sourceLabel.toLowerCase()}.`;
+        }
+
+        focusCircle = L.circle([referencePoint.lat, referencePoint.lon], {
+            radius: heatRadiusKm * 1000,
+            color: '#22D3EE',
+            fillOpacity: 0.04,
+        }).addTo(map);
+    }
+
+    function getVisiblePoints(referencePoint) {
+        if (!referencePoint) {
+            return [];
+        }
+        return junctionPoints.filter((point) => haversineKm(referencePoint.lat, referencePoint.lon, point.lat, point.lon) <= heatRadiusKm);
+    }
+
+    function refreshHeatmap() {
+        const mode = sourceModeSelect.value;
+
+        if (mode === 'saved') {
+            const selectedId = junctionSelect ? junctionSelect.value : '';
+            selectedJunctionState = selectedId ? findJunctionById(selectedId) : selectedJunctionState;
+
+            if (!selectedJunctionState) {
+                updateActiveLocationCard(
+                    'No saved junction selected',
+                    'Choose a mapped operational junction to render the heatmap around that location.',
+                    'Coordinates unavailable',
+                    'Saved Junction',
+                    'The heatmap will render operational points near the selected junction.'
+                );
+                renderHeatmapForReference(null, [], 'saved junction');
+                return;
+            }
+
+            updateActiveLocationCard(
+                selectedJunctionState.name,
+                `Violations ${selectedJunctionState.violation_count} | Near-misses ${selectedJunctionState.near_miss_count} | Heat ${selectedJunctionState.intensity}`,
+                `Lat ${formatCoord(selectedJunctionState.lat)} | Lon ${formatCoord(selectedJunctionState.lon)}`,
+                'Saved Junction',
+                `Rendering operational points within ${heatRadiusKm} km of the selected junction.`
+            );
+            activeReferenceState = selectedJunctionState;
+            renderHeatmapForReference(selectedJunctionState, getVisiblePoints(selectedJunctionState), 'saved junction');
+            return;
+        }
+
+        if (!liveLocationState) {
+            updateActiveLocationCard(
+                'Live location not available',
+                'Allow GPS access to render the operational heatmap around your current position.',
+                'Coordinates unavailable',
+                'Live GPS',
+                'The heatmap will use your current GPS location once permission is granted.'
+            );
+            renderHeatmapForReference(null, [], 'live location');
+            return;
+        }
+
+        updateNearestJunction(liveLocationState);
+        updateActiveLocationCard(
+            nearestJunctionState ? nearestJunctionState.name : 'Current GPS location',
+            nearestJunctionState
+                ? `Nearest mapped junction ${nearestJunctionState.name} at ${nearestJunctionState.distance.toFixed(2)} km.`
+                : 'No mapped operational junction is available near the current position.',
+            `Lat ${formatCoord(liveLocationState.lat)} | Lon ${formatCoord(liveLocationState.lon)}`,
+            'Live GPS',
+            `Rendering operational points within ${heatRadiusKm} km of the current GPS position.`
+        );
+        activeReferenceState = liveLocationState;
+        renderHeatmapForReference(liveLocationState, getVisiblePoints(liveLocationState), 'live location');
+    }
+
+    function updateLiveLocation(position) {
+        liveLocationState = {
+            lat: position.coords.latitude,
+            lon: position.coords.longitude,
+        };
+
+        locationStatusNode.textContent = 'Live GPS location active';
+        locationCoordsNode.textContent = `Lat ${liveLocationState.lat.toFixed(6)} | Lon ${liveLocationState.lon.toFixed(6)}`;
+
+        if (!userMarker) {
+            userMarker = L.circleMarker([liveLocationState.lat, liveLocationState.lon], {
+                radius: 9,
+                color: '#22D3EE',
+                fillColor: '#22D3EE',
+                fillOpacity: 0.9,
+            }).addTo(map).bindPopup('Admin current location');
+        } else {
+            userMarker.setLatLng([liveLocationState.lat, liveLocationState.lon]);
+        }
+
+        updateNearestJunction(liveLocationState);
+        if (sourceModeSelect.value === 'live') {
+            refreshHeatmap();
+        }
+    }
+
+    function handleLocationError(error) {
+        locationStatusNode.textContent = 'Unable to access live GPS location';
+        locationCoordsNode.textContent = error && error.message ? error.message : 'Location permission denied';
+        if (sourceModeSelect.value === 'live') {
+            refreshHeatmap();
+        }
+    }
+
+    function requestLiveLocation() {
+        if (!navigator.geolocation) {
+            locationStatusNode.textContent = 'Browser geolocation is not supported';
+            locationCoordsNode.textContent = 'Coordinates unavailable';
+            return;
+        }
+
+        locationStatusNode.textContent = 'Requesting current GPS location...';
+        navigator.geolocation.getCurrentPosition(updateLiveLocation, handleLocationError, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0,
+        });
+    }
+
+    sourceModeSelect.addEventListener('change', () => {
+        if (sourceModeSelect.value === 'live' && !liveLocationState) {
+            requestLiveLocation();
+        }
+        refreshHeatmap();
+    });
+
+    if (junctionSelect) {
+        junctionSelect.addEventListener('change', () => {
+            const selectedId = junctionSelect.value;
+            selectedJunctionState = selectedId ? findJunctionById(selectedId) : null;
+            if (sourceModeSelect.value === 'saved') {
+                refreshHeatmap();
+            }
+        });
+    }
+
+    startLocationButton.addEventListener('click', () => {
+        sourceModeSelect.value = 'live';
+        requestLiveLocation();
+    });
+
+    focusActiveButton.addEventListener('click', () => {
+        if (!activeReferenceState) {
+            return;
+        }
+        map.setView([activeReferenceState.lat, activeReferenceState.lon], 14);
+    });
+
+    if (selectedJunctionState && junctionSelect && !junctionSelect.value) {
+        junctionSelect.value = String(selectedJunctionState.id);
+    }
+
+    if (!selectedJunctionState && junctionSelect && junctionSelect.value) {
+        selectedJunctionState = findJunctionById(junctionSelect.value);
+    }
+
+    if (sourceModeSelect.value === 'live') {
+        requestLiveLocation();
+    }
+    refreshHeatmap();
+    window.setTimeout(() => map.invalidateSize(), 150);
+</script>
+{% endblock %}

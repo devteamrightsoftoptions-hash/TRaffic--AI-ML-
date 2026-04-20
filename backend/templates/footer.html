@@ -1,0 +1,69 @@
+<footer class="bg-dark border-t border-white/5 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-12 text-left">
+            <!-- Brand -->
+            <div class="col-span-1 md:col-span-1">
+                <div class="flex items-center space-x-2 mb-4">
+                    <div class="p-1.5 bg-primary/20 rounded-lg border border-primary/30">
+                        <i data-lucide="shield-alert" class="w-5 h-5 text-primary-light"></i>
+                    </div>
+                    <span class="text-lg font-display font-bold text-white tracking-tight">TrafficSafety</span>
+                </div>
+                <p class="text-sm text-slate-400 leading-relaxed max-w-xs">
+                    Advanced AI-powered urban infrastructure for real-time safety monitoring and violation detection.
+                </p>
+                <div class="flex space-x-4 mt-6">
+                    <a href="#" class="p-2 bg-white/5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+                        <i data-lucide="twitter" class="w-4 h-4"></i>
+                    </a>
+                    <a href="#" class="p-2 bg-white/5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+                        <i data-lucide="github" class="w-4 h-4"></i>
+                    </a>
+                    <a href="#" class="p-2 bg-white/5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+                        <i data-lucide="linkedin" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Links -->
+            <div>
+                <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-6">Platform</h4>
+                <ul class="space-y-3">
+                    <li><a href="{% url 'public_portal:features' %}" class="text-sm text-slate-400 hover:text-primary-light transition-colors">AI Features</a></li>
+                    <li><a href="{% url 'public_portal:about' %}" class="text-sm text-slate-400 hover:text-primary-light transition-colors">Technology Stack</a></li>
+                    <li><a href="#" class="text-sm text-slate-400 hover:text-primary-light transition-colors">API Documentation</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-6">Support</h4>
+                <ul class="space-y-3">
+                    <li><a href="{% url 'public_portal:contact' %}" class="text-sm text-slate-400 hover:text-primary-light transition-colors">Contact Support</a></li>
+                    <li><a href="#" class="text-sm text-slate-400 hover:text-primary-light transition-colors">Help Center</a></li>
+                    <li><a href="#" class="text-sm text-slate-400 hover:text-primary-light transition-colors">Privacy Policy</a></li>
+                </ul>
+            </div>
+
+            <!-- Newsletter -->
+            <div>
+                <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-6">Stay Connected</h4>
+                <p class="text-xs text-slate-500 mb-4">Get the latest updates in smart city technology.</p>
+                <div class="relative">
+                    <input type="email" placeholder="Email address" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all">
+                    <button class="absolute right-1 top-1 bottom-1 px-3 bg-primary text-white rounded text-xs font-bold hover:bg-primary-dark transition-colors">
+                        Join
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center text-xs text-slate-500">
+            <p>&copy; 2026 Traffic Safety Systems. Built for safer urban environments.</p>
+            <div class="flex space-x-6 mt-4 md:mt-0">
+                <span>All Systems Operational</span>
+                <span class="flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span> Production Mode</span>
+            </div>
+        </div>
+    </div>
+</footer>
+
